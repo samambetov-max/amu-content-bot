@@ -573,6 +573,23 @@
       "tg_message_ids": [
         75
       ]
+    },
+    {
+      "id": "20261130-0701-c41d",
+      "created_at": "2026-11-30T07:01:17.341901+05:00",
+      "published_at": "2026-11-30T09:01:00.447757+05:00",
+      "topic": "Свои люди в Китае и Узбекистане: что это даёт импортёру на практике",
+      "content_type": "company_service",
+      "format": "reels",
+      "photo": "warehouse-loading.jpg",
+      "photo_query": "warehouse workers checking boxes",
+      "clips": [],
+      "approved_by": "timeout",
+      "edits": 0,
+      "metrics": {},
+      "tg_message_ids": [
+        76
+      ]
     }
   ]
 }
