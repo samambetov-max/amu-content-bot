@@ -1,7 +1,7 @@
 {
   "version": 5,
   "updated_at": "2026-12-02T15:31+05:00",
-  "posts_per_week": 5,
+  "posts_per_week": 3,
   "best_hours": [
     9,
     13,
@@ -16,17 +16,17 @@
     5
   ],
   "format_weights": {
-    "photo": 0.25,
-    "carousel": 0.35,
-    "reels": 0.4
+    "photo": 0.1,
+    "carousel": 0.4,
+    "reels": 0.5
   },
   "type_weights": {
-    "customs_faq": 0.248,
-    "law_update": 0.198,
-    "useful_tips": 0.248,
-    "interesting_fact": 0.04,
-    "news_hype": 0.069,
-    "company_service": 0.198
+    "customs_faq": 0.25,
+    "law_update": 0.25,
+    "useful_tips": 0.3,
+    "interesting_fact": 0.03,
+    "news_hype": 0.05,
+    "company_service": 0.12
   },
   "style_notes": [
     "Первый абзац — вопрос или неожиданная цифра",
