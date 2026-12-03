@@ -30,8 +30,9 @@ def api(token: str, method: str, data: dict | None = None, files: dict | None = 
     return body["result"]
 
 
-def get_updates(token: str, offset: int) -> list[dict]:
-    return api(token, "getUpdates", {"offset": offset, "timeout": 0, "allowed_updates": UPDATES})
+def get_updates(token: str, offset: int, timeout: int = 0) -> list[dict]:
+    """timeout > 0 is a long poll: Telegram holds the request until an update arrives or the time runs out."""
+    return api(token, "getUpdates", {"offset": offset, "timeout": timeout, "allowed_updates": UPDATES})
 
 
 def send_text(token: str, chat_id: str, text: str, markup: dict | None = None, reply_to: int | None = None,

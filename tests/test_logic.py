@@ -11,7 +11,8 @@ from bot.config import load_brand
 
 TZ = ZoneInfo("Asia/Tashkent")
 BRAND = {**load_brand(), "languages": ["ru", "kaa"], "card_languages": ["ru", "kaa"]}
-STRATEGY = json.loads((Path(__file__).parent.parent / "data" / "strategy.json").read_text(encoding="utf-8"))
+# live strategy, pinned to the frequency these tests were written for
+STRATEGY = {**json.loads((Path(__file__).parent.parent / "data" / "strategy.json").read_text(encoding="utf-8")), "posts_per_week": 5}
 SAMPLE = json.loads((Path(__file__).parent / "fixtures" / "sample_post.json").read_text(encoding="utf-8"))
 
 
@@ -197,7 +198,7 @@ def test_sanitize_clamps_and_keeps_owner_rules():
     proposal = {"posts_per_week": 50, "best_hours": [3, 10, 10, 18], "format_weights": {"photo": 0, "reels": 1, "x": 5},
                 "admin_rules": [], "learnings": ["рилс лучше"] * 20}
     new = learn.sanitize(proposal, old, at(2, 9))
-    assert new["posts_per_week"] == 14
+    assert new["posts_per_week"] == learn.MAX_LEARNED_PPW
     assert new["best_hours"] == [10, 18]
     assert set(new["format_weights"]) == {"photo", "carousel", "reels"}
     assert new["format_weights"]["photo"] > 0 and abs(sum(new["format_weights"].values()) - 1) < 0.01

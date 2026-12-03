@@ -14,6 +14,8 @@ DEFAULT_STATE = {"tg_offset": 0, "paused": False, "pending": None, "awaiting_edi
                  "last_draft_at": None}
 ERROR_NOTICE_EVERY = timedelta(hours=3)
 MANUAL_EXPIRY = timedelta(hours=48)
+WATCH = timedelta(minutes=7)  # cron starts a run every 10 min; a watching run ends before the queued one piles up
+LONG_POLL_SECONDS = 50
 
 
 def notify(ctx: Ctx, text: str, markup: dict | None = None) -> None:
@@ -122,6 +124,7 @@ def handle_button(ctx: Ctx, intent: admin.Intent, now: datetime) -> Ctx:
         notify(ctx, "❌ Черновик отклонён. Бот учтёт это при анализе. Следующий — в следующее окно публикации.")
         return record_rejected(ctx, pending, "rejected")
     telegram.answer_callback(s.tg_token, intent.callback_id, "Готовлю новый вариант…")
+    notify(ctx, "⏳ Готовлю новый вариант, это займёт 5–10 минут.")
     post = pending["post"]
     if intent.kind == "fmt":
         others = [f for f in ctx.strategy["format_weights"] if f != post["format"]]
@@ -149,9 +152,9 @@ def add_reactions(ctx: Ctx, intent: admin.Intent) -> Ctx:
     return ctx.with_(history={**ctx.history, "posts": posts})
 
 
-def process_updates(ctx: Ctx, now: datetime) -> Ctx:
+def process_updates(ctx: Ctx, now: datetime, poll: int = 0) -> Ctx:
     try:
-        updates = telegram.get_updates(ctx.secrets.tg_token, ctx.state.get("tg_offset", 0))
+        updates = telegram.get_updates(ctx.secrets.tg_token, ctx.state.get("tg_offset", 0), poll)
     except telegram.TelegramError as err:
         log.error("getUpdates failed: %s", err)
         return ctx
@@ -246,6 +249,14 @@ def maybe_draft(ctx: Ctx, now: datetime) -> Ctx:
         return report_error(ctx, now, "Подготовка поста", err)
 
 
+def watch(ctx: Ctx, started: datetime) -> Ctx:
+    """While a draft waits, keep listening so the admin's buttons answer in seconds, not at the next scheduled run."""
+    while ctx.state.get("pending") and datetime.now(started.tzinfo) - started < WATCH:
+        now = datetime.now(started.tzinfo)
+        ctx = maybe_publish(process_updates(ctx, now, poll=LONG_POLL_SECONDS), now)
+    return ctx
+
+
 def run() -> None:
     brand, secrets = load_brand(), load_secrets()
     if not (secrets.tg_token and secrets.tg_admin_id):
@@ -261,6 +272,7 @@ def run() -> None:
         ctx = maybe_learn(ctx, now)
         ctx = maybe_draft(ctx, now)
         ctx = maybe_publish(ctx, now)  # approval_mode=auto publishes the fresh draft in the same run
+        ctx = watch(ctx, now)
     finally:
         storage.save("strategy", ctx.strategy)
         storage.save("state", ctx.state)

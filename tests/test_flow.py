@@ -13,7 +13,8 @@ from bot.pipeline import Ctx
 
 TZ = ZoneInfo("Asia/Tashkent")
 SAMPLE = json.loads((Path(__file__).parent / "fixtures" / "sample_post.json").read_text(encoding="utf-8"))
-STRATEGY = json.loads((Path(__file__).parent.parent / "data" / "strategy.json").read_text(encoding="utf-8"))
+# live strategy, pinned to the frequency these tests were written for
+STRATEGY = {**json.loads((Path(__file__).parent.parent / "data" / "strategy.json").read_text(encoding="utf-8")), "posts_per_week": 5}
 SECRETS = Secrets(gemini_key="g", anthropic_key="", tg_token="t", tg_admin_id="42", tg_channel="@chan",
                   ig_user_id="ig", ig_token="tok", media_base_url="https://u.github.io/r")
 
@@ -21,8 +22,12 @@ SECRETS = Secrets(gemini_key="g", anthropic_key="", tg_token="t", tg_admin_id="4
 class FakeTelegram:
     def __init__(self):
         self.updates, self.sent, self.posts, self.next_id = [], [], [], 100
+        self.polls, self.later = [], []
 
-    def get_updates(self, token, offset):
+    def get_updates(self, token, offset, timeout=0):
+        self.polls.append(timeout)
+        if timeout and self.later:  # a long poll returns the next button press as it happens
+            self.updates.append(self.later.pop(0))
         return [u for u in self.updates if u["update_id"] >= offset]
 
     def send_text(self, token, chat_id, text, markup=None, reply_to=None, preview_url=None):
@@ -193,12 +198,12 @@ def test_reactions_and_weekly_learning(env, monkeypatch):
     posts = [{"id": f"p{i}", "published_at": (at(2, 9) - timedelta(days=i)).isoformat(), "topic": f"t{i}",
               "content_type": "customs_faq", "format": "photo", "ig_id": f"m{i}", "tg_message_ids": [i]} for i in range(1, 4)]
     tg.updates.append({"update_id": 1, "message_reaction_count": {"message_id": 2, "reactions": [{"total_count": 4}]}})
-    monkeypatch.setattr("bot.llm.generate_json", lambda *a, **k: ({"posts_per_week": 6, "summary_ru": "Больше рилс"}, []))
+    monkeypatch.setattr("bot.llm.generate_json", lambda *a, **k: ({"posts_per_week": 2, "summary_ru": "Больше рилс"}, []))
     ctx = tick.process_updates(make_ctx(history={"posts": posts}), at(2, 10))
     ctx = tick.maybe_learn(ctx, at(2, 10))
     assert ctx.history["posts"][1]["metrics"]["tg_reactions"] == 4
     assert ctx.history["posts"][0]["metrics"]["ig"]["reach"] == 100
-    assert ctx.strategy["posts_per_week"] == 6 and "Больше рилс" in tg.texts()
+    assert ctx.strategy["posts_per_week"] == 2 and "Больше рилс" in tg.texts()
     assert storage.load("strategy_log", {"entries": []})["entries"]
 
 
@@ -220,3 +225,25 @@ def test_redo_rebuilds_same_type_and_format(env):
     new = ctx.state["pending"]
     assert new["id"] != old["id"] and new["post"]["format"] == old["post"]["format"]
     assert "про ЖД" in new["post"]["topic"] and ctx.history["posts"][-1]["status"] == "replaced"
+
+
+def test_watch_answers_buttons_within_the_run(env, monkeypatch):
+    tg, calls = env
+    monkeypatch.setattr(tick, "WATCH", timedelta(milliseconds=300))  # fake polls return at once
+    ctx = step(make_ctx(), at(2, 7))
+    draft = ctx.state["pending"]
+    tg.later = [button(1, "new", draft["id"])]
+    ctx = tick.watch(ctx, datetime.now(TZ))  # a long poll brings the press; the new draft keeps waiting
+    new = ctx.state["pending"]
+    assert new["id"] != draft["id"] and calls["write"] == 2 and "Готовлю новый вариант" in tg.texts()
+    tg.later = [button(2, "pub", new["id"])]
+    ctx = tick.watch(ctx, datetime.now(TZ))
+    assert ctx.state["pending"] is None and ctx.history["posts"][-1]["approved_by"] == "admin"
+    assert tg.polls[-1] == tick.LONG_POLL_SECONDS
+
+
+def test_watch_stops_when_time_is_up(env):
+    tg, _ = env
+    ctx = step(make_ctx(), at(2, 7))
+    ctx = tick.watch(ctx, datetime.now(TZ) - tick.WATCH)
+    assert ctx.state["pending"] and tg.polls == [0]

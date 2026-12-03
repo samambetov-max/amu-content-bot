@@ -49,6 +49,9 @@ def _clean_list(value, limit: int = 6) -> list[str]:
     return [str(x)[:200] for x in value][:limit] if isinstance(value, list) else []
 
 
+MAX_LEARNED_PPW = 3  # the owner wants fewer, weightier posts; /freq can still set more by hand
+
+
 def sanitize(proposal: dict, old: dict, now: datetime) -> dict:
     """The model proposes, the code keeps it within safe limits. Owner rules are never touched."""
     ppw = proposal.get("posts_per_week", old["posts_per_week"])
@@ -58,7 +61,7 @@ def sanitize(proposal: dict, old: dict, now: datetime) -> dict:
         **old,
         "version": old.get("version", 1) + 1,
         "updated_at": now.isoformat(timespec="minutes"),
-        "posts_per_week": min(max(int(ppw), 2), 14) if isinstance(ppw, (int, float)) else old["posts_per_week"],
+        "posts_per_week": min(max(int(ppw), 2), MAX_LEARNED_PPW) if isinstance(ppw, (int, float)) else old["posts_per_week"],
         "best_hours": sorted(set(hours))[:5] or old["best_hours"],
         "posting_days": sorted(set(days)) or old["posting_days"],
         "format_weights": _clean_weights(proposal.get("format_weights", {}), old["format_weights"]),
@@ -97,7 +100,7 @@ def learn(secrets: Secrets, brand: dict, strategy: dict, history: dict, now: dat
 Оставляй 10–20% на эксперименты. Мало данных — меняй осторожно. Учитывай свежие тренды и законы Узбекистана
 в сфере ВЭД и логистики (поищи), чтобы предложить темы.
 
-Верни JSON с ключами: posts_per_week (2–14), best_hours (часы Ташкента 7–21), posting_days (0=Пн … 6=Вс),
+Верни JSON с ключами: posts_per_week (2–{MAX_LEARNED_PPW}: лучше реже, но весомее), best_hours (часы Ташкента 7–21), posting_days (0=Пн … 6=Вс),
 format_weights {{photo, carousel, reels}}, type_weights {{{', '.join(strategy['type_weights'])}}},
 style_notes (до 6 коротких правил стиля), topics_to_try (до 10), topics_to_avoid (до 10),
 learnings (до 8 выводов из цифр), summary_ru (3–5 предложений для владельца: что поменял и почему)."""
