@@ -633,6 +633,23 @@
       "topic": "День Конституции Узбекистана: поздравление и напоминание, как работать спокойно и честно",
       "content_type": "holiday",
       "format": "reels"
+    },
+    {
+      "id": "20261207-1701-aff2",
+      "created_at": "2026-12-07T17:01:55.998698+05:00",
+      "published_at": "2026-12-07T19:01:12.942464+05:00",
+      "topic": "День Конституции Узбекистана: поздравление и три принципа спокойной и честной работы импортёра",
+      "content_type": "holiday",
+      "format": "photo",
+      "photo": "pixabay:6291071",
+      "photo_query": "cargo containers sunrise port",
+      "clips": [],
+      "approved_by": "timeout",
+      "edits": 0,
+      "metrics": {},
+      "tg_message_ids": [
+        80
+      ]
     }
   ]
 }
