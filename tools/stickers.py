@@ -47,20 +47,20 @@ ICONS = {
     "chat": f'<path d="M30 46h140v86H86l-34 30v-30H30z" {W}/>'
             f'<circle cx="70" cy="90" r="9" fill="{ACCENT}"/><circle cx="100" cy="90" r="9" fill="{ACCENT}"/><circle cx="130" cy="90" r="9" fill="{ACCENT}"/>',
     "warehouse": f'<path d="M24 80l76-46 76 46v86H24z" {W}/><path d="M60 166v-56h80v56M60 130h80M60 148h80" {A}/>',
-    "mosque": f'<path d="M24 164h152M60 164v-52c0-24 18-38 40-54 22 16 40 30 40 54v52M100 58V40M36 164V82M164 164V82" {W}/>'
-              f'<path d="M30 82l6-14 6 14M158 82l6-14 6 14M88 164v-18a12 12 0 0 1 24 0v18" {A}/>',
-    "lantern": f'<path d="M78 54h44l12 22v66l-12 22H78l-12-22V76zM100 54V34M66 76h68M66 142h68" {W}/>'
-               f'<path d="M100 92c10 12 12 20 12 26a12 12 0 0 1-24 0c0-6 2-14 12-26z" fill="{ACCENT}"/>',
-    "crescent": f'<path d="M112 34a68 68 0 1 0 50 108 54 54 0 1 1-50-108z" fill="{ACCENT}" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>'
-                '<path d="M140 62l6 14 15 1-11 10 4 15-14-8-14 8 4-15-11-10 15-1z" fill="#fff"/>',
     "tulip": f'<path d="M100 178V108" {W}/><path d="M100 160c-28 0-42-18-42-34 22 0 42 12 42 34zM100 146c24 0 38-16 38-30-20 0-38 10-38 30z" {A}/>'
              f'<path d="M68 46l16 14 16-22 16 22 16-14v30c0 18-14 30-32 30S68 94 68 76z" fill="{ACCENT}" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>',
-    "teapot": f'<path d="M54 92h92v38c0 22-20 36-46 36s-46-14-46-36zM76 92c0-14 10-22 24-22s24 8 24 22M54 106c-22 0-26 28-2 32" {W}/>'
-              f'<circle cx="100" cy="62" r="7" fill="{ACCENT}"/><path d="M146 108c18-6 28-16 32-32" {A}/>',
     "sunrise": f'<path d="M58 140a42 42 0 0 1 84 0" {A}/><path d="M28 140h144M100 52v22M44 82l16 14M156 82l-16 14M60 166h80" {W}/>',
-    "sparkle": f'<path d="M96 30c6 40 14 48 54 54-40 6-48 14-54 54-6-40-14-48-54-54 40-6 48-14 54-54z" fill="{ACCENT}" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>'
-               '<path d="M150 126c3 16 6 19 22 22-16 3-19 6-22 22-3-16-6-19-22-22 16-3 19-6 22-22z" fill="#fff"/>',
     "gift": f'<path d="M42 92h116v72H42zM34 66h132v26H34z" {W}/><path d="M100 66v98M100 66c-10-26-44-26-32-2M100 66c10-26 44-26 32-2" {A}/>',
+    "card": f'<rect x="28" y="52" width="144" height="96" rx="14" {W}/><path d="M28 82h144" {W}/><path d="M50 120h44" {A}/>',
+    "barcode": f'<path d="M30 52V36h20M150 36h20v16M170 148v16h-20M50 164H30v-16" {A}/>'
+               + "".join(f'<path d="M{x} 62v76" stroke="#fff" stroke-width="{w}"/>' for x, w in ((52, 8), (68, 14), (86, 6), (100, 12), (118, 6), (132, 14), (150, 8))),
+    "barrier": f'<path d="M44 172V70M28 172h32" {W}/><rect x="44" y="66" width="132" height="26" rx="8" {W}/>'
+               f'<path d="M78 66l-14 26M112 66l-14 26M146 66l-14 26" {A}/><circle cx="44" cy="79" r="10" fill="{ACCENT}"/>',
+    "bolt": f'<path d="M114 22 52 112h44l-12 66 66-94h-46z" fill="{ACCENT}" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>',
+    "check": f'<circle cx="100" cy="100" r="68" {W}/><path d="M68 102l22 22 44-44" {A} stroke-width="14"/>',
+    "search": f'<circle cx="88" cy="88" r="46" {W}/><path d="M122 122l42 42" {A} stroke-width="16"/>',
+    "container": f'<path d="M100 26v26M84 52h32" {W}/><rect x="24" y="66" width="152" height="86" rx="6" {W}/>'
+                 f'<path d="M54 80v58M82 80v58M110 80v58M138 80v58" {A}/>',
 }
 
 # (file, icon, caption, emoji Telegram suggests the sticker for)
@@ -77,13 +77,15 @@ STICKERS = [
     ("10_thanks", "heart", "Спасибо!", "❤️"),
     ("11_write", "chat", "Пишите нам", "💬"),
     ("12_warehouse", "warehouse", "На складе", "🏭"),
-    ("13_juma", "mosque", "Жума мубарак", "🕌"),
-    ("14_ramadan", "lantern", "Рамадан мубарак", "🌙"),
-    ("15_ait", "crescent", "Айт мубарак", "⭐"),
     ("16_navruz", "tulip", "С Наврузом!", "🌷"),
-    ("17_salam", "teapot", "Ассаламу алейкум", "🤝"),
-    ("18_inshallah", "sunrise", "Ин ша Аллах", "🤲"),
-    ("19_alhamdulillah", "sparkle", "Альхамдулиллах", "🙏"),
+    ("21_paid", "card", "Оплата получена", "💳"),
+    ("22_track", "barcode", "Жду трек-номер", "🔢"),
+    ("23_border", "barrier", "Груз на границе", "🛃"),
+    ("24_urgent", "bolt", "Срочно!", "⚡"),
+    ("25_deal", "check", "Договорились!", "🤝"),
+    ("26_check", "search", "Уточню и вернусь", "🔍"),
+    ("27_loading", "container", "Грузим контейнер", "🏗️"),
+    ("28_goodday", "sunrise", "Хорошего дня!", "☀️"),
     ("20_holiday", "gift", "С праздником!", "🎉"),
 ]
 
