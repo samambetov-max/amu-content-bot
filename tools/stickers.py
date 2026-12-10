@@ -47,8 +47,14 @@ ICONS = {
     "chat": f'<path d="M30 46h140v86H86l-34 30v-30H30z" {W}/>'
             f'<circle cx="70" cy="90" r="9" fill="{ACCENT}"/><circle cx="100" cy="90" r="9" fill="{ACCENT}"/><circle cx="130" cy="90" r="9" fill="{ACCENT}"/>',
     "warehouse": f'<path d="M24 80l76-46 76 46v86H24z" {W}/><path d="M60 166v-56h80v56M60 130h80M60 148h80" {A}/>',
-    "tulip": f'<path d="M100 178V108" {W}/><path d="M100 160c-28 0-42-18-42-34 22 0 42 12 42 34zM100 146c24 0 38-16 38-30-20 0-38 10-38 30z" {A}/>'
-             f'<path d="M68 46l16 14 16-22 16 22 16-14v30c0 18-14 30-32 30S68 94 68 76z" fill="{ACCENT}" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>',
+    "mosque": f'<path d="M24 164h152M60 164v-52c0-24 18-38 40-54 22 16 40 30 40 54v52M100 58V40M36 164V82M164 164V82" {W}/>'
+              f'<path d="M30 82l6-14 6 14M158 82l6-14 6 14M88 164v-18a12 12 0 0 1 24 0v18" {A}/>',
+    "loading": f'<path d="M16 58h112v74H16zM128 84h30l24 24v24h-54z" {W}/>'
+               f'<circle cx="50" cy="142" r="14" fill="{BLUE}" {A}/><circle cx="152" cy="142" r="14" fill="{BLUE}" {A}/>'
+               f'<rect x="34" y="80" width="30" height="30" rx="4" fill="{ACCENT}"/><path d="M76 95h32m-12-12 12 12-12 12" {A}/>',
+    "pin": f'<path d="M100 176s-52-50-52-94a52 52 0 0 1 104 0c0 44-52 94-52 94z" {W}/><circle cx="100" cy="82" r="20" fill="{ACCENT}"/>',
+    "rubber": f'<path d="M84 34h32v40H84zM56 74h88v28H56z" {W}/><path d="M44 120h112" {W}/>'
+              f'<path d="M60 146h80M76 168h48" {A}/>',
     "sunrise": f'<path d="M58 140a42 42 0 0 1 84 0" {A}/><path d="M28 140h144M100 52v22M44 82l16 14M156 82l-16 14M60 166h80" {W}/>',
     "gift": f'<path d="M42 92h116v72H42zM34 66h132v26H34z" {W}/><path d="M100 66v98M100 66c-10-26-44-26-32-2M100 66c10-26 44-26 32-2" {A}/>',
     "card": f'<rect x="28" y="52" width="144" height="96" rx="14" {W}/><path d="M28 82h144" {W}/><path d="M50 120h44" {A}/>',
@@ -77,7 +83,7 @@ STICKERS = [
     ("10_thanks", "heart", "Спасибо!", "❤️"),
     ("11_write", "chat", "Пишите нам", "💬"),
     ("12_warehouse", "warehouse", "На складе", "🏭"),
-    ("16_navruz", "tulip", "С Наврузом!", "🌷"),
+    ("13_juma", "mosque", "Жума мубарак", "🕌"),
     ("21_paid", "card", "Оплата получена", "💳"),
     ("22_track", "barcode", "Жду трек-номер", "🔢"),
     ("23_border", "barrier", "Груз на границе", "🛃"),
@@ -87,6 +93,9 @@ STICKERS = [
     ("27_loading", "container", "Грузим контейнер", "🏗️"),
     ("28_goodday", "sunrise", "Хорошего дня!", "☀️"),
     ("20_holiday", "gift", "С праздником!", "🎉"),
+    ("29_truckload", "loading", "Грузим фуру", "🚛"),
+    ("30_uzbekistan", "pin", "Груз в Узбекистане", "📍"),
+    ("31_clearing", "rubber", "Растамаживаем груз", "🧾"),
 ]
 
 
@@ -101,7 +110,7 @@ html, body {{ margin: 0; width: 512px; height: 512px; background: transparent; }
   display: flex; align-items: center; justify-content: center; transform: rotate(-4deg); }}
 .badge svg {{ width: 250px; height: 250px; }}
 .cap {{ margin-top: -34px; padding: 14px 30px 16px; border-radius: 40px; background: {ACCENT}; color: {NAVY};
-  font: {44 if len(caption) <= 13 else 38}px/1 S, sans-serif; white-space: nowrap; transform: rotate(2deg); }}
+  font: {44 if len(caption) <= 13 else 38 if len(caption) <= 16 else 34}px/1 S, sans-serif; white-space: nowrap; transform: rotate(2deg); }}
 </style></head><body><div class="wrap">
 <div class="badge"><svg viewBox="0 0 200 200">{ICONS[icon]}</svg></div><div class="cap">{caption}</div>
 </div></body></html>"""
