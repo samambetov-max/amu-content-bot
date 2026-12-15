@@ -195,6 +195,9 @@ def maybe_publish(ctx: Ctx, now: datetime) -> Ctx:
         return ctx
     if ctx.state.get("paused") and not approved:
         return ctx
+    if not all(f.exists() for f in pipeline.media_paths(p)):
+        notify(ctx, "Файлы черновика потерялись (их нет на GitHub Pages), удаляю его и подготовлю новый.")
+        return record_rejected(ctx, p, "media_lost")
     by = "admin" if approved else ("auto" if mode == "auto" else "timeout")
     try:
         entry, problems = pipeline.publish(ctx, p, now, by)

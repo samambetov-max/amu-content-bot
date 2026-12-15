@@ -63,7 +63,12 @@ def env(monkeypatch, tmp_path):
 
     monkeypatch.setattr("bot.writer.write_post", write_post)
     monkeypatch.setattr("bot.writer.rewrite_post", lambda s, b, st, post, instr: {**post, "caption_ru": instr})
-    monkeypatch.setattr("bot.pipeline.render_media", lambda ctx, post, pid: {"files": [f"{pid}/feed-1.jpg"], "photo": "a.jpg"})
+    def render_media(ctx, post, pid):
+        (tmp_path / pid).mkdir(exist_ok=True)
+        (tmp_path / pid / "feed-1.jpg").write_bytes(b"x")
+        return {"files": [f"{pid}/feed-1.jpg"], "photo": "a.jpg"}
+
+    monkeypatch.setattr("bot.pipeline.render_media", render_media)
     monkeypatch.setattr("bot.media_store.is_live", lambda url: True)
     monkeypatch.setattr("bot.instagram.publish", lambda *a: calls["ig"].append(a) or {"id": "m1", "permalink": "https://ig/p/1"})
     monkeypatch.setattr("bot.instagram.insights", lambda *a: {"reach": 100, "likes": 5})
@@ -247,3 +252,14 @@ def test_watch_stops_when_time_is_up(env):
     ctx = step(make_ctx(), at(2, 7))
     ctx = tick.watch(ctx, datetime.now(TZ) - tick.WATCH)
     assert ctx.state["pending"] and tg.polls == [0]
+
+
+def test_lost_media_drops_draft_instead_of_crashing(env):
+    tg, _ = env
+    ctx = step(make_ctx(), at(2, 7))
+    pid = ctx.state["pending"]["id"]
+    (tick.MEDIA_DIR / pid / "feed-1.jpg").unlink()
+    ctx = tick.maybe_publish(ctx, at(2, 9))
+    assert ctx.state["pending"] is None
+    assert ctx.history["posts"][-1]["status"] == "media_lost"
+    assert all(p["chat"] != "@chan" for p in tg.posts)
