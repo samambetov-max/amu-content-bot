@@ -34,6 +34,7 @@ def score(p: dict) -> float:
     ig = p.get("metrics", {}).get("ig", {})
     reach = max(ig.get("reach", 0), 1)
     actions = ig.get("likes", 0) + 3 * ig.get("saved", 0) + 3 * ig.get("shares", 0) + 2 * ig.get("comments", 0)
+    actions += 10 * ig.get("follows", 0) + ig.get("profile_visits", 0)  # new followers are the goal of promotion
     tg = p.get("metrics", {}).get("tg_reactions", 0)
     return round(1000 * actions / reach + 5 * tg, 1) if ig else round(5 * tg, 1)
 
@@ -90,7 +91,7 @@ def learn(secrets: Secrets, brand: dict, strategy: dict, history: dict, now: dat
 в Узбекистане. Стратегия сейчас:
 {strategy}
 
-Опубликованные посты за 45 дней (score — вовлечённость: сохранения и репосты весят больше лайков):
+Опубликованные посты за 45 дней (score — вовлечённость: сохранения и репосты весят больше лайков, новый подписчик — больше всего; follows и profile_visits показывают, сколько людей пост привёл в аккаунт):
 {rows or '- нет данных'}
 
 Черновики, которые владелец отклонил (так делать не надо):

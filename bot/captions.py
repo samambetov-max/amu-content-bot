@@ -1,4 +1,6 @@
 """Final post text for each platform: languages, call to action, hashtags, length limits."""
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+
 TG_MESSAGE_LIMIT = 4096
 TG_CAPTION_LIMIT = 1024
 IG_CAPTION_LIMIT = 2200
@@ -12,7 +14,17 @@ CTA = {
 }
 
 
-def contacts_line(brand: dict, platform: str) -> str:
+def with_utm(url: str, platform: str, post_id: str = "") -> str:
+    """Tag a site link so analytics shows which platform and post it came from. t.me links ignore extra params."""
+    parts = urlparse(url)
+    if not post_id or not parts.netloc or parts.netloc.endswith("t.me"):
+        return url
+    query = dict(parse_qsl(parts.query)) | {"utm_source": platform, "utm_medium": "social",
+                                          "utm_campaign": "amu_content", "utm_content": post_id}
+    return urlunparse(parts._replace(query=urlencode(query)))
+
+
+def contacts_line(brand: dict, platform: str, post_id: str = "") -> str:
     c = brand["company"]["contacts"]
     parts = [f"📞 {c['phone']}"] + ([f"📞 {c['phone_uz']} (Узбекистан)"] if c.get("phone_uz") else [])
     if c.get("telegram_bot"):
@@ -20,7 +32,7 @@ def contacts_line(brand: dict, platform: str) -> str:
     if platform == "instagram" and c.get("telegram_channel"):
         parts.append(f"✈️ Telegram: {c['telegram_channel']}")
     if c.get("site"):
-        parts.append(f"🌐 {c['site']}")
+        parts.append(f"🌐 {with_utm(c['site'], platform, post_id)}")
     return "\n".join(parts)
 
 
@@ -44,12 +56,12 @@ def _trim(text: str, limit: int) -> str:
     return cut.rstrip() + "…"
 
 
-def build(post: dict, brand: dict, platform: str) -> str:
+def build(post: dict, brand: dict, platform: str, post_id: str = "") -> str:
     langs = brand["languages"]
     limit = IG_CAPTION_LIMIT if platform == "instagram" else TG_MESSAGE_LIMIT
     tail = "\n\n".join(filter(None, [
         "\n".join(CTA.get(l, "") for l in langs if CTA.get(l)),
-        contacts_line(brand, platform),
+        contacts_line(brand, platform, post_id),
         hashtags(post, brand) if platform == "instagram" else "",  # hashtags only help discovery on Instagram
     ]))
     budget = (limit - len(tail) - 2 - (len(SEPARATOR) + 4) * (len(langs) - 1)) // len(langs)

@@ -261,3 +261,34 @@ def test_photo_fits_reads_claude_verdict(monkeypatch, tmp_path):
     secrets = Secrets("", "", "t", "1", "@c", "", "", "", claude_oauth_token="x")
     assert llm.photo_fits(secrets, {"llm": {}}, img, "импорт") == (False, "паспорта")
     assert calls == [(img,)]
+
+
+def test_utm_tags_site_but_not_telegram_links():
+    from bot.captions import with_utm
+    tagged = with_utm("https://amu.uz/?a=1", "instagram", "p1")
+    assert "utm_source=instagram" in tagged and "utm_content=p1" in tagged and "a=1" in tagged
+    assert with_utm("https://t.me/+86", "instagram", "p1") == "https://t.me/+86"
+    assert with_utm("https://amu.uz", "instagram") == "https://amu.uz"
+
+
+def test_score_rewards_followers_most():
+    from bot.learn import score
+    base = {"reach": 100, "likes": 5}
+    plain = score({"metrics": {"ig": base}})
+    grew = score({"metrics": {"ig": {**base, "follows": 2, "profile_visits": 10}}})
+    assert grew > plain + 100
+
+
+def test_insights_fall_back_to_base_metrics(monkeypatch):
+    from bot import instagram
+    asked = []
+
+    def read(media_id, token, metrics):
+        asked.append(metrics)
+        if "follows" in metrics:
+            raise instagram.InstagramError("unsupported metric")
+        return {"reach": 7}
+
+    monkeypatch.setattr(instagram, "_read_insights", read)
+    assert instagram.insights("m", "t", "reels") == {"reach": 7}
+    assert "follows" in asked[0] and "follows" not in asked[1] and "views" in asked[1]

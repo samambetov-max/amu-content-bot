@@ -58,12 +58,24 @@ def publish(user_id: str, token: str, fmt: str, urls: list[str], caption: str) -
     return {"id": media_id, "permalink": permalink}
 
 
+BASE_METRICS = ["reach", "likes", "comments", "saved", "shares"]
+GROWTH_METRICS = ["follows", "profile_visits"]  # how many people the post brought to the account
+
+
+def _read_insights(media_id: str, token: str, metrics: list[str]) -> dict:
+    data = _call("GET", f"{media_id}/insights", token, metric=",".join(metrics)).get("data", [])
+    return {m["name"]: (m.get("values") or [{}])[0].get("value", m.get("total_value", {}).get("value", 0))
+            for m in data}
+
+
 def insights(media_id: str, token: str, fmt: str) -> dict:
-    metrics = ["reach", "likes", "comments", "saved", "shares"] + (["views"] if fmt == "reels" else [])
+    base = BASE_METRICS + (["views"] if fmt == "reels" else [])
     try:
-        data = _call("GET", f"{media_id}/insights", token, metric=",".join(metrics)).get("data", [])
+        return _read_insights(media_id, token, base + GROWTH_METRICS)
+    except InstagramError as err:  # one unsupported metric fails the whole call, so retry with the safe set
+        log.info("growth insights for %s unavailable (%s), using base set", media_id, err)
+    try:
+        return _read_insights(media_id, token, base)
     except InstagramError as err:
         log.warning("insights for %s: %s", media_id, err)
         return {}
-    return {m["name"]: (m.get("values") or [{}])[0].get("value", m.get("total_value", {}).get("value", 0))
-            for m in data}

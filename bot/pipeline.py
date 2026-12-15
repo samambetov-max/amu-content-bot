@@ -195,7 +195,7 @@ def publish(ctx: Ctx, pending: dict, now: datetime, approved_by: str) -> tuple[d
     if platforms.get("telegram", True):
         try:
             ids = telegram.send_post(s.tg_token, s.tg_channel, post["format"], media_paths(pending),
-                                     captions.build(post, ctx.brand, "telegram"),
+                                     captions.build(post, ctx.brand, "telegram", pending["id"]),
                                      first_image_url=urls[0] if live else None,
                                      markup=telegram.url_buttons(ctx.brand.get("telegram_buttons")))
             entry["tg_message_ids"] = ids
@@ -207,7 +207,7 @@ def publish(ctx: Ctx, pending: dict, now: datetime, approved_by: str) -> tuple[d
         else:
             try:
                 res = instagram.publish(s.ig_user_id, s.ig_token, post["format"], urls,
-                                        captions.build(post, ctx.brand, "instagram"))
+                                        captions.build(post, ctx.brand, "instagram", pending["id"]))
                 entry["ig_id"], entry["ig_permalink"] = res["id"], res["permalink"]
             except instagram.InstagramError as err:
                 problems.append(f"Instagram: {err}")
