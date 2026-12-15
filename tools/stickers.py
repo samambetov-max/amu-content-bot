@@ -23,6 +23,7 @@ SET_SUFFIX = "amulogistics"
 NAVY, BLUE, ACCENT = "#0B1E4A", "#1D4DB5", "#F6A623"
 W = 'fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"'
 A = f'fill="none" stroke="{ACCENT}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"'
+F = 'stroke="#fff" stroke-width="9" stroke-linejoin="round"'  # white outline for filled shapes
 
 # Each icon is drawn in a 200x200 box on the blue badge.
 ICONS = {
@@ -67,6 +68,26 @@ ICONS = {
     "search": f'<circle cx="88" cy="88" r="46" {W}/><path d="M122 122l42 42" {A} stroke-width="16"/>',
     "container": f'<path d="M100 26v26M84 52h32" {W}/><rect x="24" y="66" width="152" height="86" rx="6" {W}/>'
                  f'<path d="M54 80v58M82 80v58M110 80v58M138 80v58" {A}/>',
+    "pickup": f'<path d="M64 70l46-22 46 22v62l-46 22-46-22zM64 70l46 22 46-22M110 92v62" {W}/><path d="M50 116H18m12-12-12 12 12 12" {A}/>',
+    "flag": f'<path d="M52 176V28" {W}/><path d="M52 36h104l-20 32 20 32H52" fill="{ACCENT}" {F}/>',
+    "passed": f'<path d="M44 172V70M28 172h32" {W}/><path d="M44 80l104-60" {W} stroke-width="22"/><path d="M44 80l104-60" stroke="{BLUE}" stroke-width="6" stroke-dasharray="14 14"/>'
+              f'<circle cx="140" cy="142" r="30" fill="{ACCENT}"/><path d="M126 142l10 10 20-20" {W} stroke-width="8"/>',
+    "wrench": f'<path d="M132 34a36 36 0 0 0-44 46l-56 56a14 14 0 0 0 20 20l56-56a36 36 0 0 0 46-44l-22 22-20-20z" {W}/><circle cx="148" cy="148" r="22" fill="{ACCENT}"/>'
+              '<path d="M148 136v14M148 158v2" stroke="#fff" stroke-width="7" stroke-linecap="round"/>',
+    "invoice": f'<path d="M48 26h76l30 30v118H48zM124 26v30h30" {W}/><path d="M68 92h64M68 116h64M68 140h36" {A}/>',
+    "docs": f'<path d="M66 50h80v124H66z" {W}/><path d="M46 30h80M46 30v124" {W}/><path d="M86 88h40M86 112h40M86 136h26" {A}/>',
+    "coins": f'<ellipse cx="100" cy="58" rx="56" ry="20" {W}/><path d="M44 58v32c0 11 25 20 56 20s56-9 56-20V58M44 90v32c0 11 25 20 56 20s56-9 56-20V90" {W}/>'
+             f'<path d="M44 122v32c0 11 25 20 56 20s56-9 56-20v-32" {A}/>',
+    "envelope": f'<rect x="26" y="54" width="148" height="100" rx="12" {W}/><path d="M28 62l72 52 72-52" {A}/>',
+    "phone": f'<path d="M58 30h30l14 38-20 14c10 22 26 38 48 48l14-20 38 14v30c0 10-8 16-18 16C96 170 30 104 30 48c0-10 8-18 18-18z" {W}/><path d="M118 40a44 44 0 0 1 42 42M118 66a18 18 0 0 1 16 16" {A}/>',
+    "thumb": f'<path d="M30 92h30v80H30zM60 166h78c10 0 18-6 20-16l14-50c2-10-6-18-16-18h-40l8-36c2-12-6-20-16-20l-48 60" {W}/><circle cx="45" cy="156" r="6" fill="{ACCENT}"/>',
+    "speed": f'<path d="M84 52l48 48-48 48M120 52l48 48-48 48" {W}/><path d="M24 76h40M14 100h50M24 124h40" {A}/>',
+    "star": f'<path d="M100 22l23 48 52 6-38 36 10 52-47-26-47 26 10-52-38-36 52-6z" fill="{ACCENT}" {F}/>',
+    "gear": f'<circle cx="100" cy="100" r="26" fill="{ACCENT}"/><path d="M88 26h24l4 22 18 8 18-12 18 18-12 18 8 18 22 4v24l-22 4-8 18 12 18-18 18-18-12-18 8-4 22H88l-4-22-18-8-18 12-18-18 12-18-8-18-22-4V88l22-4 8-18-12-18 18-18 18 12 18-8z" {W}/>',
+    "tree": f'<path d="M100 22l44 54h-22l38 46h-24l32 40H32l32-40H40l38-46H56z" {W}/><path d="M100 162v18" {W}/>'
+            f'<circle cx="86" cy="92" r="7" fill="{ACCENT}"/><circle cx="118" cy="128" r="7" fill="{ACCENT}"/><circle cx="80" cy="146" r="7" fill="{ACCENT}"/>',
+    "cake": f'<path d="M40 104h120v66H40zM40 134c20 12 40-12 60 0s40 12 60 0" {W}/><path d="M72 104V80M100 104V80M128 104V80" {W}/>'
+            f'<path d="M72 54c6 8 6 14 0 18-6-4-6-10 0-18zM100 54c6 8 6 14 0 18-6-4-6-10 0-18zM128 54c6 8 6 14 0 18-6-4-6-10 0-18z" fill="{ACCENT}"/>',
 }
 
 # (file, icon, caption, emoji Telegram suggests the sticker for)
@@ -96,6 +117,22 @@ STICKERS = [
     ("29_truckload", "loading", "Грузим фуру", "🚛"),
     ("30_uzbekistan", "pin", "Груз в Узбекистане", "📍"),
     ("31_clearing", "rubber", "Растамаживаем груз", "🧾"),
+    ("32_pickup", "pickup", "Забрали у поставщика", "📤"),
+    ("33_china_wh", "warehouse", "На складе в Китае", "🏬"),
+    ("34_passed", "passed", "Груз прошёл границу", "🚧"),
+    ("35_arrived", "flag", "Груз прибыл", "🏁"),
+    ("36_delay", "wrench", "Задержка, разбираемся", "🛠️"),
+    ("37_invoice", "invoice", "Пришлите инвойс", "📄"),
+    ("38_docs", "docs", "Нужны документы", "📑"),
+    ("39_await_pay", "coins", "Ждём оплату", "💰"),
+    ("40_bill_sent", "envelope", "Счёт отправлен", "📨"),
+    ("41_callback", "phone", "Перезвоню", "📞"),
+    ("42_accepted", "thumb", "Принято!", "👍"),
+    ("43_soon", "speed", "Скоро будет", "🔜"),
+    ("44_good_choice", "star", "Отличный выбор", "🌟"),
+    ("45_working", "gear", "Работаем!", "💪"),
+    ("46_new_year", "tree", "С Новым годом!", "🎄"),
+    ("47_birthday", "cake", "С днём рождения!", "🎂"),
 ]
 
 
@@ -110,7 +147,7 @@ html, body {{ margin: 0; width: 512px; height: 512px; background: transparent; }
   display: flex; align-items: center; justify-content: center; transform: rotate(-4deg); }}
 .badge svg {{ width: 250px; height: 250px; }}
 .cap {{ margin-top: -34px; padding: 14px 30px 16px; border-radius: 40px; background: {ACCENT}; color: {NAVY};
-  font: {44 if len(caption) <= 13 else 38 if len(caption) <= 16 else 34}px/1 S, sans-serif; white-space: nowrap; transform: rotate(2deg); }}
+  font: {44 if len(caption) <= 13 else 38 if len(caption) <= 16 else 34 if len(caption) <= 18 else 30}px/1 S, sans-serif; white-space: nowrap; transform: rotate(2deg); }}
 </style></head><body><div class="wrap">
 <div class="badge"><svg viewBox="0 0 200 200">{ICONS[icon]}</svg></div><div class="cap">{caption}</div>
 </div></body></html>"""
