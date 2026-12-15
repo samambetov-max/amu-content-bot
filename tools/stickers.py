@@ -1,7 +1,9 @@
 """Draw the AMU Logistics sticker set and upload it to Telegram.
 
-    python tools/stickers.py render          # PNGs into out/stickers for a look
-    python tools/stickers.py upload          # create the pack (or add new stickers to it)
+    python tools/stickers.py render [kaa]    # PNGs into out/stickers[/kaa] for a look
+    python tools/stickers.py upload [kaa]    # create the pack (or add new stickers to it)
+
+`kaa` builds the Karakalpak twin pack: same art and emoji, captions from KAA.
 """
 import base64
 import json
@@ -135,6 +137,51 @@ STICKERS = [
     ("47_birthday", "cake", "С днём рождения!", "🎂"),
 ]
 
+# Karakalpak captions (Cyrillic, w as ў), checked with the qaraqalpaq-tili dictionary.
+KAA = {
+    "01_hello": "Сәлем!",
+    "02_truck": "Жүк жолда",
+    "03_ship": "Жүк кемеде",
+    "04_plane": "Авиа – тез",
+    "05_train": "Темир жол менен",
+    "06_delivered": "Жеткерилди!",
+    "07_calc": "Есаплап беремиз",
+    "08_customs": "Бажыдан өтти",
+    "09_wait": "Бир минут…",
+    "10_thanks": "Рахмет!",
+    "11_write": "Бизге жазың",
+    "12_warehouse": "Складта",
+    "13_juma": "Жума мубарак",
+    "20_holiday": "Байрамыңыз менен!",
+    "21_paid": "Төлем алынды",
+    "22_track": "Трек-номерди күтемен",
+    "23_border": "Жүк шегарада",
+    "24_urgent": "Шуғыл!",
+    "25_deal": "Келистик!",
+    "26_check": "Анықлап айтаман",
+    "27_loading": "Контейнерге жүклеймиз",
+    "28_goodday": "Күниңиз жақсы өтсин!",
+    "29_truckload": "Фураға жүклеймиз",
+    "30_uzbekistan": "Жүк Өзбекстанда",
+    "31_clearing": "Бажыдан өткерип атырмыз",
+    "32_pickup": "Сатыўшыдан алдық",
+    "33_china_wh": "Қытайдағы складта",
+    "34_passed": "Жүк шегарадан өтти",
+    "35_arrived": "Жүк келди",
+    "36_delay": "Иркилиў бар, шешемиз",
+    "37_invoice": "Инвойс жибериң",
+    "38_docs": "Хүжжетлер керек",
+    "39_await_pay": "Төлемди күтемиз",
+    "40_bill_sent": "Есап жиберилди",
+    "41_callback": "Қайта қоңыраў етемен",
+    "42_accepted": "Қабыл етилди!",
+    "43_soon": "Тез арада болады",
+    "44_good_choice": "Әжайып таңлаў",
+    "45_working": "Ислеп атырмыз!",
+    "46_new_year": "Жаңа жылыңыз менен!",
+    "47_birthday": "Туўылған күниңиз менен!",
+}
+
 
 def _html(icon: str, caption: str, font: str) -> str:
     return f"""<!doctype html><html><head><style>
@@ -153,16 +200,31 @@ html, body {{ margin: 0; width: 512px; height: 512px; background: transparent; }
 </div></body></html>"""
 
 
-def render() -> list[Path]:
-    OUT.mkdir(parents=True, exist_ok=True)
+def _captions(lang: str) -> list[tuple[str, str, str, str]]:
+    if lang != "kaa":
+        return STICKERS
+    missing = [name for name, *_ in STICKERS if name not in KAA]
+    assert not missing, f"no Karakalpak caption for {missing}"
+    return [(name, icon, KAA[name], emoji) for name, icon, _, emoji in STICKERS]
+
+
+# Shrinks a caption that would overflow the 512 px canvas, once the embedded font has loaded.
+FIT = """async () => { await document.fonts.ready; const c = document.querySelector('.cap');
+  let s = parseFloat(getComputedStyle(c).fontSize); while (c.offsetWidth > 480 && s > 20) { s -= 1; c.style.fontSize = s + 'px'; } }"""
+
+
+def render(lang: str = "ru") -> list[Path]:
+    out = OUT / lang if lang != "ru" else OUT
+    out.mkdir(parents=True, exist_ok=True)
     font = base64.b64encode((ROOT / "assets/fonts/DejaVuSans-Bold.ttf").read_bytes()).decode()
     files = []
     with sync_playwright() as p:
         browser = _launch(p)
         page = browser.new_page(viewport={"width": 512, "height": 512})
-        for name, icon, caption, _ in STICKERS:
+        for name, icon, caption, _ in _captions(lang):
             page.set_content(_html(icon, caption, font))
-            target = OUT / f"{name}.png"
+            page.evaluate(FIT)
+            target = out / f"{name}.png"
             page.screenshot(path=str(target), omit_background=True)
             files.append(target)
         browser.close()
@@ -170,17 +232,21 @@ def render() -> list[Path]:
 
 
 def _api(token: str, method: str, data: dict, files: dict | None = None) -> dict:
-    res = requests.post(f"https://api.telegram.org/bot{token}/{method}", data=data, files=files, timeout=60).json()
+    try:
+        res = requests.post(f"https://api.telegram.org/bot{token}/{method}", data=data, files=files, timeout=60).json()
+    except requests.RequestException as e:  # the URL carries the token, so never let it reach the traceback
+        raise RuntimeError(f"{method}: network error {type(e).__name__}, run again to resume") from None
     if not res.get("ok"):
         raise RuntimeError(f"{method}: {res.get('description')}")
     return res["result"]
 
 
-def upload() -> str:
+def upload(lang: str = "ru") -> str:
     token, owner = os.environ["TG_BOT_TOKEN"], os.environ["TG_ADMIN_ID"]
     bot = _api(token, "getMe", {})["username"]
-    name = f"{SET_SUFFIX}_by_{bot}"
-    paths = render()
+    name = f"{SET_SUFFIX}{'_' + lang if lang != 'ru' else ''}_by_{bot}"
+    title = TITLE + (" — қарақалпақша" if lang == "kaa" else "")
+    paths = render(lang)
     try:
         existing = {s["emoji"] for s in _api(token, "getStickerSet", {"name": name})["stickers"]}
     except RuntimeError:
@@ -190,7 +256,7 @@ def upload() -> str:
         files = {f"f{i}": path.open("rb")}
         if existing is None:
             _api(token, "createNewStickerSet",
-                 {"user_id": owner, "name": name, "title": TITLE, "stickers": json.dumps([sticker])}, files)
+                 {"user_id": owner, "name": name, "title": title, "stickers": json.dumps([sticker])}, files)
             existing = {emoji}
         elif emoji not in existing:
             _api(token, "addStickerToSet", {"user_id": owner, "name": name, "sticker": json.dumps(sticker)}, files)
@@ -198,4 +264,5 @@ def upload() -> str:
 
 
 if __name__ == "__main__":
-    print(upload() if sys.argv[1:] == ["upload"] else "\n".join(map(str, render())))
+    command, lang = (sys.argv[1:] + ["render"])[0], (sys.argv[2:] + ["ru"])[0]
+    print(upload(lang) if command == "upload" else "\n".join(map(str, render(lang))))
