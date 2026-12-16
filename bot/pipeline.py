@@ -2,6 +2,7 @@
 import logging
 import random
 import secrets as pysecrets
+import shutil
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -65,6 +66,10 @@ def render_media(ctx: Ctx, post: dict, post_id: str) -> dict:
     work = OUT_DIR / post_id
     photo, photo_key = choose_photo(ctx, post, work)
     clips = []
+    if post["format"] == "reels" and not shutil.which("ffmpeg"):
+        # The runner could not install ffmpeg: post the same slides as a carousel instead of failing.
+        log.warning("ffmpeg missing, reels become a carousel")
+        post["format"] = "carousel"
     if post["format"] == "reels":
         frames = render.render_slides(post, ctx.brand, work, "story", photo)
         reel, clips = _voiced_reel(ctx, post, frames, work)
