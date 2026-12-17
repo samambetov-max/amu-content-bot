@@ -676,6 +676,23 @@
       "tg_message_ids": [
         81
       ]
+    },
+    {
+      "id": "20261217-1701-bb2b",
+      "created_at": "2026-12-17T17:01:20.454571+05:00",
+      "published_at": "2026-12-17T19:00:54.881708+05:00",
+      "topic": "Китайский Новый год 2027: как успеть с заказом и не застрять на каникулах фабрик",
+      "content_type": "useful_tips",
+      "format": "reels",
+      "photo": "pixabay:4408573",
+      "photo_query": "warehouse cargo boxes loading",
+      "clips": [],
+      "approved_by": "timeout",
+      "edits": 0,
+      "metrics": {},
+      "tg_message_ids": [
+        82
+      ]
     }
   ]
 }
