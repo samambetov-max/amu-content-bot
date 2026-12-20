@@ -1,0 +1,14 @@
+name: ig-check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          T: ${{ secrets.IG_ACCESS_TOKEN }}
+          U: ${{ secrets.IG_USER_ID }}
+        run: |
+          curl -s "https://graph.facebook.com/v21.0/debug_token" --data-urlencode "input_token=$T" --data-urlencode "access_token=$T" \
+            | python3 -c "import sys,json,datetime;j=json.load(sys.stdin);d=j.get('data') or {};e=d.get('expires_at');print('error:',j.get('error',{}).get('message'));print({k:d.get(k) for k in('is_valid','type','scopes')});print('expires:',datetime.datetime.utcfromtimestamp(e) if e else 'never');print('api error:',(d.get('error') or {}).get('message'))"
+          curl -s "https://graph.facebook.com/v21.0/$U" --data-urlencode "fields=username" --data-urlencode "access_token=$T" \
+            | python3 -c "import sys,json;j=json.load(sys.stdin);print('account:',j.get('username'),j.get('error',{}).get('message'))"
