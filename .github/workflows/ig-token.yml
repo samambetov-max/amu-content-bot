@@ -4,16 +4,11 @@ jobs:
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install requests -q
       - env:
           A: ${{ secrets.TMP_APP_ID }}
           S: ${{ secrets.TMP_APP_SECRET }}
           T: ${{ secrets.TMP_SHORT }}
-          PW: ${{ secrets.TMP_PW }}
         run: |
-          python3 tools/meta_token.py "$A" "$S" "$T" > out.txt 2> err.txt || true
-          grep -v "IG_ACCESS_TOKEN\|^$" out.txt | head -5 || true
-          head -c 300 err.txt
-          grep "IG_ACCESS_TOKEN" out.txt | sed 's/.*= //' | openssl enc -aes-256-cbc -pbkdf2 -a -A -pass env:PW > enc.txt || true
-          echo "ENC:$(cat enc.txt)"
+          echo "idlen=${#A} seclen=${#S} toklen=${#T}"
+          curl -s "https://graph.facebook.com/v23.0/debug_token" --data-urlencode "input_token=$T" --data-urlencode "access_token=$A|$S" \
+            | python3 -c "import sys,json;j=json.load(sys.stdin);d=j.get('data',{});print('DBG',{k:d.get(k) for k in('app_id','is_valid','type','expires_at','scopes')},j.get('error',{}).get('message'),(d.get('error') or {}).get('message'))"
