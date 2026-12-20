@@ -8,7 +8,7 @@ jobs:
           T: ${{ secrets.IG_ACCESS_TOKEN }}
           U: ${{ secrets.IG_USER_ID }}
         run: |
-          curl -s "https://graph.facebook.com/v23.0/$U" --data-urlencode "fields=username,followers_count" --data-urlencode "access_token=$T" \
+          curl -sG "https://graph.facebook.com/v23.0/$U" --data-urlencode "fields=username,followers_count" --data-urlencode "access_token=$T" \
             | python3 -c "import sys,json;j=json.load(sys.stdin);print('RESULT',j.get('username'),j.get('followers_count'),j.get('error',{}).get('message'))"
-          curl -s "https://graph.facebook.com/v23.0/debug_token" --data-urlencode "input_token=$T" --data-urlencode "access_token=$T" \
+          curl -sG "https://graph.facebook.com/v23.0/debug_token" --data-urlencode "input_token=$T" --data-urlencode "access_token=$T" \
             | python3 -c "import sys,json;j=json.load(sys.stdin);d=j.get('data') or {};print('DBG',d.get('is_valid'),d.get('type'),d.get('expires_at'),j.get('error',{}).get('message'))"
