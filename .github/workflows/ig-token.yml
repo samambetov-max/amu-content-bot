@@ -4,16 +4,11 @@ jobs:
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install requests -q
       - env:
-          A: ${{ secrets.TMP_APP_ID }}
-          S: ${{ secrets.TMP_APP_SECRET }}
-          T: ${{ secrets.TMP_SHORT }}
-          PW: ${{ secrets.TMP_PW }}
+          T: ${{ secrets.IG_ACCESS_TOKEN }}
+          U: ${{ secrets.IG_USER_ID }}
         run: |
-          python3 tools/meta_token.py "$A" "$S" "$T" > out.txt 2> err.txt || true
-          grep -v "IG_ACCESS_TOKEN\|^$" out.txt | head -8 || true
-          head -c 300 err.txt
-          grep "IG_ACCESS_TOKEN" out.txt | sed 's/.*= //' | tr -d '\n' | openssl enc -aes-256-cbc -pbkdf2 -a -A -pass env:PW > enc.txt || true
-          echo "ENC:$(cat enc.txt)"
+          curl -s "https://graph.facebook.com/v23.0/$U" --data-urlencode "fields=username,followers_count" --data-urlencode "access_token=$T" \
+            | python3 -c "import sys,json;j=json.load(sys.stdin);print('RESULT',j.get('username'),j.get('followers_count'),j.get('error',{}).get('message'))"
+          curl -s "https://graph.facebook.com/v23.0/debug_token" --data-urlencode "input_token=$T" --data-urlencode "access_token=$T" \
+            | python3 -c "import sys,json;j=json.load(sys.stdin);d=j.get('data') or {};print('DBG',d.get('is_valid'),d.get('type'),d.get('expires_at'),j.get('error',{}).get('message'))"
