@@ -162,7 +162,9 @@
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -185,11 +187,13 @@
       "metrics": {
         "tg_reactions": 2,
         "ig": {
-          "reach": 7,
+          "reach": 8,
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -223,7 +227,9 @@
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -253,11 +259,13 @@
       "metrics": {
         "tg_reactions": 2,
         "ig": {
-          "reach": 8,
+          "reach": 9,
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -286,11 +294,13 @@
       "edits": 0,
       "metrics": {
         "ig": {
-          "reach": 11,
+          "reach": 12,
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         },
         "tg_reactions": 2
       },
@@ -319,11 +329,13 @@
       "edits": 0,
       "metrics": {
         "ig": {
-          "reach": 12,
+          "reach": 13,
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         },
         "tg_reactions": 2
       },
@@ -351,7 +363,9 @@
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -378,7 +392,9 @@
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -405,7 +421,9 @@
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -427,11 +445,13 @@
       "edits": 0,
       "metrics": {
         "ig": {
-          "reach": 7,
+          "reach": 8,
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -460,11 +480,13 @@
       "edits": 0,
       "metrics": {
         "ig": {
-          "reach": 9,
+          "reach": 11,
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
@@ -486,11 +508,13 @@
       "edits": 0,
       "metrics": {
         "ig": {
-          "reach": 8,
+          "reach": 11,
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 1
         }
       },
       "tg_message_ids": [
@@ -512,11 +536,13 @@
       "edits": 0,
       "metrics": {
         "ig": {
-          "reach": 9,
+          "reach": 11,
           "likes": 0,
           "comments": 0,
           "saved": 0,
-          "shares": 0
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
         }
       },
       "tg_message_ids": [
