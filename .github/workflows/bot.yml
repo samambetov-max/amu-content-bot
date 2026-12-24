@@ -30,7 +30,6 @@ jobs:
       - name: Install
         run: |
           pip install -r requirements.txt
-          npm install -g @anthropic-ai/claude-code
           # reels are built with ffmpeg, which the runner image does not ship
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
 
@@ -41,17 +40,15 @@ jobs:
 
       - name: Run
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CODEX_POST: ${{ secrets.CODEX_POST }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_ADMIN_ID: ${{ secrets.TG_ADMIN_ID }}
           TG_CHANNEL: ${{ secrets.TG_CHANNEL }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-        run: python -m bot tick
+        run: python -m bot.codex_queue
 
       - name: Save bot memory
         if: always()

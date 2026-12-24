@@ -36,7 +36,7 @@ timezone: Asia/Tashkent
 #   auto_after_timeout — черновик приходит админу; нет ответа approval_timeout_hours → публикуется сам
 #   manual             — публикуется только после кнопки «Опубликовать»
 #   auto               — публикуется сразу, админу приходит копия
-approval_mode: auto_after_timeout
+approval_mode: manual
 approval_timeout_hours: 2
 
 # Фото на обложках: доля бесплатных стоковых фото (Pixabay, Pexels, Openverse CC0) по теме поста, остальное — ваши фото

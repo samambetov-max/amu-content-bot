@@ -119,7 +119,7 @@ def test_draft_then_admin_approves(env):
 
 def test_no_answer_publishes_at_slot_time(env):
     tg, _ = env
-    ctx = step(make_ctx(), at(2, 7))
+    ctx = step(make_ctx(brand={**load_brand(), "approval_mode": "auto_after_timeout"}), at(2, 7))
     ctx = step(ctx, at(2, 8, 45))
     assert ctx.state["pending"] is not None
     ctx = step(ctx, at(2, 9))
@@ -259,7 +259,32 @@ def test_lost_media_drops_draft_instead_of_crashing(env):
     ctx = step(make_ctx(), at(2, 7))
     pid = ctx.state["pending"]["id"]
     (tick.MEDIA_DIR / pid / "feed-1.jpg").unlink()
+    ctx.state["pending"]["status"] = "approved"
     ctx = tick.maybe_publish(ctx, at(2, 9))
     assert ctx.state["pending"] is None
     assert ctx.history["posts"][-1]["status"] == "media_lost"
     assert all(p["chat"] != "@chan" for p in tg.posts)
+
+
+def test_codex_review(env):
+    from bot.codex_queue import review
+    import json
+    tg, calls = env
+    raw = json.dumps({**SAMPLE, "format":"carousel"})
+    ctx = review(make_ctx(), at(2,7), raw)
+    p = ctx.state["pending"]
+    assert "caption_ru" not in json.dumps(ctx.state)
+    action = button(2,"pub",p["id"])
+    action["callback_query"]["message"]["message_id"] = p["preview_msg_id"]
+    action["callback_query"]["from"]["id"] = 99
+    tg.updates.append(action)
+    ctx = review(ctx, at(3,10), raw)
+    assert not calls["ig"] and p["status"] == "waiting"
+    action["update_id"] = 3
+    action["callback_query"]["from"]["id"] = 42
+    tg.updates.append(action)
+    ctx = review(ctx, at(3,11), raw)
+    assert p["status"] == "approved" and not calls["ig"]
+    ctx = review(ctx, at(3,12), raw)
+    assert len(calls["ig"]) == 1 and not ctx.state["pending"]
+    assert not review(ctx, at(4,12), raw).state["pending"]
