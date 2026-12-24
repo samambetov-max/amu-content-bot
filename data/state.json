@@ -1,16 +1,7 @@
 {
-  "tg_offset": 265328242,
+  "tg_offset": 265328247,
   "paused": false,
-  "pending": {
-    "id": "20261224-0631-63fa",
-    "status": "waiting",
-    "created_at": "2026-12-24T06:31:34.987605+05:00",
-    "publish_at": "2026-12-24T06:31:34.987605+05:00",
-    "preview_msg_id": 240,
-    "post": {
-      "topic": "На согласовании"
-    }
-  },
+  "pending": null,
   "awaiting_edit": null,
   "last_metrics_at": "2026-12-24T06:31:34.987605+05:00",
   "last_learn_at": "2026-12-15T15:42:22.479491+05:00",
