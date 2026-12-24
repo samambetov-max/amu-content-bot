@@ -16,12 +16,18 @@ class InstagramError(RuntimeError):
     pass
 
 
+class UnconfirmedPublish(InstagramError):
+    pass
+
+
 def _call(method: str, path: str, token: str, **params) -> dict:
     try:
         r = requests.request(method, f"{BASE}/{path}", params={**params, "access_token": token}, timeout=120)
         body = r.json()
     except (requests.RequestException, ValueError) as err:
-        raise InstagramError(f"{path}: {err}") from err
+        if path.endswith("/media_publish"):
+            raise UnconfirmedPublish("Confirmation unavailable") from None
+        raise InstagramError(f"{path}: request failed") from None
     if "error" in body:
         raise InstagramError(f"{path}: {body['error'].get('message')}")
     return body
@@ -54,7 +60,10 @@ def publish(user_id: str, token: str, fmt: str, urls: list[str], caption: str) -
         container = _call("POST", f"{user_id}/media", token, image_url=urls[0], caption=caption)["id"]
     _wait_ready(container, token)
     media_id = _call("POST", f"{user_id}/media_publish", token, creation_id=container)["id"]
-    permalink = _call("GET", media_id, token, fields="permalink").get("permalink", "")
+    try:
+        permalink = _call("GET", media_id, token, fields="permalink").get("permalink", "")
+    except InstagramError:
+        permalink = ""
     return {"id": media_id, "permalink": permalink}
 
 

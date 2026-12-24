@@ -4,7 +4,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 TG_MESSAGE_LIMIT = 4096
 TG_CAPTION_LIMIT = 1024
 IG_CAPTION_LIMIT = 2200
-IG_MAX_HASHTAGS = 30
+IG_MAX_HASHTAGS = 5
 SEPARATOR = "➖➖➖"
 
 CTA = {
@@ -38,7 +38,7 @@ def contacts_line(brand: dict, platform: str, post_id: str = "") -> str:
 
 def hashtags(post: dict, brand: dict) -> str:
     tags = []
-    for t in brand.get("hashtags_base", []) + list(post.get("hashtags", [])):
+    for t in brand.get("hashtags_base", [])[:1] + list(post.get("hashtags", [])) + brand.get("hashtags_base", [])[1:]:
         t = "#" + str(t).lstrip("#").replace(" ", "")
         if len(t) > 1 and t.lower() not in {x.lower() for x in tags}:
             tags.append(t)

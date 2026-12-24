@@ -288,3 +288,32 @@ def test_codex_review(env):
     ctx = review(ctx, at(3,12), raw)
     assert len(calls["ig"]) == 1 and not ctx.state["pending"]
     assert not review(ctx, at(4,12), raw).state["pending"]
+
+
+def test_codex_topics_and_instagram_gate(env, monkeypatch):
+    from bot.codex_queue import review
+    from bot import instagram
+    tg, calls = env
+    raw = json.dumps([{**SAMPLE,"format":"carousel","topic":t} for t in ("a","b")])
+    ctx = review(make_ctx(), at(2,7), raw)
+    def click(kind, uid):
+        p = ctx.state["pending"]
+        event = button(uid, kind, p["id"])
+        event["callback_query"]["message"]["message_id"] = p["preview_msg_id"]
+        tg.updates.append(event)
+    first = ctx.state["codex_key"]
+    click("new",1)
+    ctx = review(ctx, at(2,8),raw)
+    assert first != ctx.state["codex_key"] and ctx.state["pending"]["status"] == "waiting"
+    click("pub",2)
+    ctx = review(ctx, at(2,9),raw)
+    with monkeypatch.context() as m:
+        def fail(*args):
+            raise instagram.InstagramError("failed")
+        m.setattr(instagram,"publish",fail)
+        m.setattr(instagram,"_call",lambda *args,**kw: {"data":[]})
+        ctx = review(ctx, at(2,10),raw)
+        assert not ctx.history["posts"] and len(tg.posts)==2
+    ctx = review(ctx, at(2,11),raw)
+    assert ctx.history["posts"][0]["topic"]=="b" and len(tg.posts)==3
+    assert not review(ctx, at(2,12),raw).state["pending"]
