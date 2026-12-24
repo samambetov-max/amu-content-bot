@@ -317,3 +317,28 @@ def test_codex_topics_and_instagram_gate(env, monkeypatch):
     ctx = review(ctx, at(2,11),raw)
     assert ctx.history["posts"][0]["topic"]=="b" and len(tg.posts)==3
     assert not review(ctx, at(2,12),raw).state["pending"]
+
+
+def test_private_topic(env):
+    from bot.codex_queue import review
+    tg, calls = env
+    raw = json.dumps({**SAMPLE,"format":"carousel"})
+    ctx = review(make_ctx(), at(2,7), raw)
+    p = ctx.state["pending"]
+    click = button(3,"own",p["id"])
+    click["callback_query"]["message"]["message_id"] = p["preview_msg_id"]
+    def text(uid, body, user=42):
+        return {"update_id":uid,"message":{"chat":{"id":user},"from":{"id":user},"text":body}}
+    tg.updates.extend([click,text(4,"private topic",66)])
+    ctx = review(ctx, at(2,8),raw)
+    assert ctx.state["awaiting_topic"] and not ctx.state.get("topic_request")
+    tg.updates.append(text(5,"/cancel"))
+    ctx = review(ctx, at(2,9),raw)
+    assert ctx.state["pending"] == p and not ctx.state.get("awaiting_topic")
+    tg.updates.extend([text(6,"/topic"),text(7,"private topic")])
+    ctx = review(ctx, at(2,10),raw)
+    assert not ctx.state["pending"] and "private topic" not in json.dumps(ctx.state)
+    assert ctx.state["topic_request"]["id"]=="7"
+    ctx = review(ctx, at(2,11),json.dumps([{**SAMPLE,"format":"carousel","request_id":"7"}]))
+    assert not ctx.state.get("topic_request") and ctx.state["pending"]["status"]=="waiting"
+    assert not calls["ig"] and len(tg.posts)==2

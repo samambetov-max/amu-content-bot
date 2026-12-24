@@ -1,4 +1,7 @@
 """One private Codex draft at a time. Public state contains only review metadata."""
+import base64
+import subprocess
+from pathlib import Path
 import hashlib
 import json
 import os
@@ -18,9 +21,18 @@ def read_post(raw, brand):
     return key, post
 
 
+def seal_topic(text):
+    cert = Path(__file__).resolve().parents[1] / "config" / "topic.pem"
+    result = subprocess.run(["openssl","cms","-encrypt","-binary","-aes-256-gcm",
+                             "-outform","DER",str(cert)], input=text.encode(),
+                            capture_output=True, check=True, timeout=10)
+    return base64.b64encode(result.stdout).decode("ascii")
+
+
 def buttons(pid):
     return {"inline_keyboard": [
         [{"text":"✅ Опубликовать в Instagram и Telegram","callback_data":"pub:"+pid}],
+        [{"text":"✍️ Своя тема","callback_data":"own:"+pid}],
         [{"text":"🔄 Сменить тему","callback_data":"new:"+pid},
          {"text":"❌ Отклонить","callback_data":"rej:"+pid}]]}
 
@@ -82,14 +94,43 @@ def review(ctx, now, raw):
         intent = admin.parse_update(upd, s.tg_admin_id, state)
         if not intent:
             continue
+        msg = upd.get("message", {})
+        private = str(msg.get("chat", {}).get("id")) == str(s.tg_admin_id)
+        cmd = intent.extra.get("name") if intent.kind == "cmd" else None
+        if private and cmd == "cancel" and state.pop("awaiting_topic", None):
+            tick.notify(ctx, "Ввод отменён. Предыдущий черновик сохранён.")
+            continue
+        if private and cmd == "topic":
+            if (p and p["status"] != "waiting") or state.get("topic_request"):
+                tick.notify(ctx, "Предыдущая заявка ещё обрабатывается.")
+                continue
+            state["awaiting_topic"] = True
+            tick.notify(ctx, "Напишите тему одним сообщением. Для отмены — /cancel.")
+            continue
+        if private and intent.kind in ("chat","rewrite") and state.get("awaiting_topic"):
+            if len(intent.arg) > 1500:
+                tick.notify(ctx, "Сократите тему до 1500 символов и пришлите ещё раз.")
+                continue
+            state["topic_request"] = {"id":str(upd["update_id"]), "sealed":seal_topic(intent.arg)}
+            state.pop("awaiting_topic", None)
+            if p:
+                telegram.clear_buttons(s.tg_token, s.tg_admin_id, p["preview_msg_id"])
+            state["pending"] = p = None
+            tick.notify(ctx, "Тему получил. Codex подготовит новый черновик, когда Mac будет онлайн. Публикация только после вашего одобрения.")
+            continue
         if intent.kind == "reactions":
             ctx = tick.add_reactions(ctx, intent)
         elif intent.kind == "cmd" and intent.extra["name"] in ("pause", "resume", "status"):
             ctx = tick.handle_command(ctx, intent, now)
             state = ctx.state
-        elif intent.kind in ("pub", "rej", "new") and p and p["status"] == "waiting" and (
+        elif intent.kind in ("pub", "rej", "new", "own") and p and p["status"] == "waiting" and (
                 intent.draft_id == p["id"] and intent.message_id == p["preview_msg_id"]):
             telegram.answer_callback(s.tg_token, intent.callback_id)
+            if intent.kind == "own":
+                state["awaiting_topic"] = True
+                tick.notify(ctx, "Напишите тему одним сообщением. Можно сразу указать аудиторию, формат и пожелания. Отмена — /cancel.")
+                continue
+            state.pop("awaiting_topic", None)
             if intent.kind == "new" and (len(choices)<2 or selected is None or state.get("paused")):
                 tick.notify(ctx, "Сейчас нет доступной замены. Черновик сохранён.")
                 continue
@@ -106,7 +147,10 @@ def review(ctx, now, raw):
                 tick.notify(ctx, "Одобрено. Загружаю материалы для публикации.")
         else:
             tick.notify(ctx, "Правки напишите в Codex. В боте доступны /status, /pause и /resume.")
-    if not raw or state.get("paused"):
+    request = state.get("topic_request")
+    if request and (not choices or choices[0][1].get("request_id") != request["id"]):
+        return ctx
+    if state.get("awaiting_topic") or not raw or state.get("paused"):
         return ctx
     if not choices or (not p and selected is not None and not swap):
         return ctx
@@ -121,6 +165,7 @@ def review(ctx, now, raw):
         msg = telegram.send_text(s.tg_token, s.tg_admin_id,
             "AMU Logistics · " + post["topic"] + "\nПубликация в Telegram и Instagram только после вашего одобрения. Правки напишите в Codex.",
             markup=buttons(pid))
+        state.pop("topic_request", None)
         state.update(codex_key=key,last_draft_at=now.isoformat(),pending=dict(id=pid,status="waiting",
             created_at=now.isoformat(),publish_at=now.isoformat(),preview_msg_id=msg["message_id"],
             post={"topic":"На согласовании"}))
