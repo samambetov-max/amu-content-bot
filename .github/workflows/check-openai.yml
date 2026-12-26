@@ -39,7 +39,12 @@ jobs:
               if r is not None:
                   print("HTTP",r.status_code)
                   try:
-                      code=r.json()["error"]["code"]
+                      import re
+                      err=r.json()["error"]
+                      code=err.get("code")
+                      if r.status_code in (400,403,404):
+                          message=err.get("message","").splitlines()[0][:240]
+                          print("API diagnostic:",re.sub(r"[A-Za-z0-9_-]{22,}", "[redacted]",message))
                       if code in ("insufficient_quota","model_not_found","invalid_api_key","rate_limit_exceeded","unsupported_parameter","account_deactivated","missing_scope"):
                           print(code)
                   except Exception:
