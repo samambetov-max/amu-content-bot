@@ -90,7 +90,7 @@ def review(ctx, now, raw):
     selected = next((i for i,(k,_) in enumerate(choices) if k == state.get("codex_key")), None)
     swap = False
     for upd in inbox.updates(s,state):
-        state["tg_offset"] = upd["update_id"] + 1
+        state["tg_offset"] = max(state.get("tg_offset", 0), upd["update_id"] + 1)
         intent = admin.parse_update(upd, s.tg_admin_id, state)
         if not intent:
             continue
