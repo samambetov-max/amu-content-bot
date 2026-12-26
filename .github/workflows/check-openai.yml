@@ -1,0 +1,50 @@
+name: AMU private generation check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Check generation without delivery
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AMU_MODEL: ${{ vars.AMU_MODEL }}
+        run: |
+          python - <<'PY'
+          from types import SimpleNamespace
+          from datetime import datetime
+          from bot import cloud,config,storage
+          import os,sys
+          assert os.getenv("OPENAI_API_KEY")
+          brand=config.load_brand()
+          ctx=SimpleNamespace(brand=brand,history=storage.load("history",{}),strategy=storage.load("strategy",{}))
+          try:
+              posts=cloud.generate(ctx,datetime.now(config.tz(brand)),"Как сравнить предложения двух перевозчиков из Китая?")
+              batch=cloud.validate(posts,brand)
+              print("Validated drafts:",len(batch),[p["format"] for p in batch])
+          except Exception as e:
+              r=getattr(e,"response",None)
+              print("Check failed:",type(e).__name__)
+              if r is not None:
+                  print("HTTP",r.status_code)
+                  try:
+                      code=r.json()["error"]["code"]
+                      if code in ("insufficient_quota","model_not_found","invalid_api_key","rate_limit_exceeded","unsupported_parameter","account_deactivated","missing_scope"):
+                          print(code)
+                  except Exception:
+                      pass
+              elif type(e) is ValueError and str(e) in ("invalid slides","invalid post field","three topics required","incomplete draft","caption truncated"):
+                  print(str(e))
+              sys.exit(1)
+          PY
