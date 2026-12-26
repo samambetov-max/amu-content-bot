@@ -1,28 +1,7 @@
 {
   "tg_offset": 265328251,
   "paused": false,
-  "pending": {
-    "id": "20261226-1327-2804",
-    "status": "approved",
-    "created_at": "2026-12-26T13:27:09.317240+05:00",
-    "publish_at": "2026-12-26T13:27:09.317240+05:00",
-    "preview_msg_id": 251,
-    "post": {
-      "topic": "На согласовании"
-    },
-    "approved_at": "2026-12-26T20:31:35.005482+05:00",
-    "media": {
-      "files": [
-        "20261226-1327-2804/feed-1.jpg",
-        "20261226-1327-2804/feed-2.jpg",
-        "20261226-1327-2804/feed-3.jpg",
-        "20261226-1327-2804/feed-4.jpg",
-        "20261226-1327-2804/feed-5.jpg"
-      ],
-      "photo": "truck-loaded.jpg",
-      "clips": []
-    }
-  },
+  "pending": null,
   "awaiting_edit": null,
   "last_metrics_at": "2026-12-26T18:50:50.918409+05:00",
   "last_learn_at": "2026-12-15T15:42:22.479491+05:00",
