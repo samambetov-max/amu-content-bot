@@ -1,0 +1,11 @@
+name = "amu-content-webhook"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+[observability]
+enabled = false
+[[d1_databases]]
+binding = "DB"
+database_name = "amu-content-inbox"
+database_id = "b564bffd-ba6f-4e48-99db-2d6078428045"

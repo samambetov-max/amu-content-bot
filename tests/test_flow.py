@@ -394,3 +394,23 @@ def test_cloud_schedule_error_and_cooldown(env,monkeypatch):
     cloud.prepare(ctx,now)
     cloud.prepare(ctx,now+timedelta(minutes=10))
     assert calls==[1] and not ctx.state.get("pending") and not env[0].posts
+
+
+def test_webhook_replay_and_approval(env,monkeypatch):
+    from bot import codex_queue, inbox
+    tg,calls=env
+    raw=json.dumps({**SAMPLE,"format":"carousel"})
+    ctx=codex_queue.review(make_ctx(),at(2,7),raw)
+    p=ctx.state["pending"]
+    event=button(45,"pub",p["id"])
+    event["callback_query"]["message"]["message_id"]=p["preview_msg_id"]
+    monkeypatch.setenv("AMU_HOOK_READ","test")
+    monkeypatch.delenv("RUNNER_TEMP",raising=False)
+    monkeypatch.setattr(inbox.telegram,"api",lambda *a: {"url":inbox.URL+"/telegram"})
+    monkeypatch.setattr(inbox,"call",lambda *a,**kw: [{"seq":1,"update":event}])
+    monkeypatch.setattr(inbox.telegram,"get_updates",lambda *a: pytest.fail("polling while webhook active"))
+    ctx=codex_queue.review(ctx,at(2,8),raw)
+    assert ctx.state["hook_cursor"]==1 and p["status"]=="approved" and not calls["ig"]
+    ctx=codex_queue.review(ctx,at(2,9),raw)
+    ctx=codex_queue.review(ctx,at(2,10),raw)
+    assert len(calls["ig"])==1 and not ctx.state["pending"]

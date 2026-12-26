@@ -17,10 +17,13 @@ permissions:
 
 jobs:
   tick:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -40,6 +43,7 @@ jobs:
 
       - name: Run
         env:
+          AMU_HOOK_READ: ${{ secrets.AMU_HOOK_READ }}
           AMU_QUEUE_KEY: ${{ secrets.AMU_QUEUE_KEY }}
           AMU_RESERVE: ${{ secrets.AMU_RESERVE }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -62,3 +66,9 @@ jobs:
           git commit -m "bot: update state"
           for i in 1 2 3; do git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 5; done
           exit 1
+
+      - name: Continue after saving media or generating drafts
+        env:
+          AMU_HOOK_READ: ${{ secrets.AMU_HOOK_READ }}
+        run: |
+          if test -f "$RUNNER_TEMP/amu-next"; then python -m bot.inbox; fi

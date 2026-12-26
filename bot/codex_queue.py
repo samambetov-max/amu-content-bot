@@ -8,7 +8,7 @@ import os
 import random
 from datetime import datetime
 
-from . import cloud, admin, captions, instagram, learn, media_store, pipeline, storage, telegram, tick, writer
+from . import inbox, cloud, admin, captions, instagram, learn, media_store, pipeline, storage, telegram, tick, writer
 from .config import load_brand, load_secrets, tz
 
 
@@ -89,7 +89,7 @@ def review(ctx, now, raw):
     choices = [read_post(json.dumps(x), ctx.brand) for x in (items if isinstance(items,list) else [items])]
     selected = next((i for i,(k,_) in enumerate(choices) if k == state.get("codex_key")), None)
     swap = False
-    for upd in telegram.get_updates(s.tg_token, state.get("tg_offset", 0)):
+    for upd in inbox.updates(s,state):
         state["tg_offset"] = upd["update_id"] + 1
         intent = admin.parse_update(upd, s.tg_admin_id, state)
         if not intent:
@@ -123,10 +123,13 @@ def review(ctx, now, raw):
             ctx = tick.add_reactions(ctx, intent)
         elif intent.kind == "cmd" and intent.extra["name"] in ("pause", "resume", "status"):
             ctx = tick.handle_command(ctx, intent, now)
-            state = ctx.state
+            if state is not ctx.state:
+                state.update(ctx.state)
+                ctx = ctx.with_(state=state)
         elif intent.kind in ("pub", "rej", "new", "own") and p and p["status"] == "waiting" and (
                 intent.draft_id == p["id"] and intent.message_id == p["preview_msg_id"]):
-            telegram.answer_callback(s.tg_token, intent.callback_id)
+            if not state.get("hook_cursor"):
+                telegram.answer_callback(s.tg_token, intent.callback_id)
             if intent.kind == "own":
                 state["awaiting_topic"] = True
                 tick.notify(ctx, "Напишите тему одним сообщением. Можно сразу указать аудиторию, формат и пожелания. Отмена — /cancel.")
@@ -146,6 +149,9 @@ def review(ctx, now, raw):
             else:
                 p.update(status="approved", approved_at=now.isoformat())
                 tick.notify(ctx, "Одобрено. Загружаю материалы для публикации.")
+        elif intent.callback_id:
+            # A delayed or repeated click must never approve another draft.
+            continue
         else:
             tick.notify(ctx, "Для новой темы нажмите «Своя тема» или введите /topic. В боте доступны /status, /pause и /resume.")
     request = state.get("topic_request")
@@ -178,6 +184,7 @@ def review(ctx, now, raw):
         p["media"] = pipeline.render_media(ctx, post, p["id"])
         media_store.cleanup(now, {p["id"]})
         media_store.push()
+        inbox.followup()
         return ctx
     return deliver(ctx, now, p, post)
 
@@ -199,6 +206,8 @@ def run():
     ctx = review(ctx, now, cloud.queue(ctx.state, legacy))
     if not ctx.state.get("pending") and (not had_pending or ctx.state.get("topic_request")):
         cloud.prepare(ctx, now)
+        if ctx.state.get("cloud_queue") and not ctx.state.get("codex_key"):
+            inbox.followup()
     ctx.state["cloud_enabled"] = cloud.enabled()
     storage.save("state", ctx.state)
     storage.save("history", ctx.history)
