@@ -55,7 +55,7 @@ slides (массив объектов с title_ru до 55 символов и te
     r = requests.post("https://api.openai.com/v1/responses",
         headers={"Authorization":"Bearer "+os.environ["OPENAI_API_KEY"]},
         json={"model":os.getenv("AMU_MODEL") or "gpt-4.1-mini","store":False,
-              "instructions":instructions,"input":json.dumps({"date":str(now.date()),"topic":wish,
+              "instructions":instructions,"input":"Верни только JSON по этим данным.\n"+json.dumps({"date":str(now.date()),"topic":wish,
               "recent":recent},ensure_ascii=False),"max_output_tokens":6000,
               "text":{"format":{"type":"json_object"}}},timeout=150)
     r.raise_for_status()

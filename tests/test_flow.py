@@ -356,6 +356,7 @@ def test_cloud_private_generation(env, monkeypatch):
               "slides":[{"title_ru":"Title","text_ru":"Details"}]} for i in range(3)]
     def response(*args, **kwargs):
         assert "private subject" in kwargs["json"]["input"]
+        assert "json" in kwargs["json"]["input"].lower()
         assert kwargs["json"]["store"] is False
         class Result:
             def raise_for_status(self): pass
