@@ -1,13 +1,22 @@
 {
   "tg_offset": 265328251,
   "paused": false,
-  "pending": null,
+  "pending": {
+    "id": "20261226-2152-3986",
+    "status": "waiting",
+    "created_at": "2026-12-26T21:52:52.173367+05:00",
+    "publish_at": "2026-12-26T21:52:52.173367+05:00",
+    "preview_msg_id": 259,
+    "post": {
+      "topic": "На согласовании"
+    }
+  },
   "awaiting_edit": null,
   "last_metrics_at": "2026-12-26T18:50:50.918409+05:00",
   "last_learn_at": "2026-12-15T15:42:22.479491+05:00",
   "last_error_at": "2026-12-24T05:11:29.848491+05:00",
-  "last_draft_at": "2026-12-26T13:27:09.317240+05:00",
-  "codex_key": "6edaf1888bda92aec1ceaeec",
+  "last_draft_at": "2026-12-26T21:52:52.173367+05:00",
+  "codex_key": "adde7b8ccf296dbb3628e04f",
   "cloud_enabled": true,
   "hook_cursor": 3
 }
