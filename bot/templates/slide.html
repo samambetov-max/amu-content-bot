@@ -45,9 +45,10 @@
   .alt p { font-size: calc(30px * var(--s)); opacity: .7; }
   .cover .alt { border-top-color: var(--accent); }
   .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 36px; }
-  .brand { display: flex; align-items: center; gap: 18px; font: 800 30px/1 var(--head); }
-  .brand img { width: 62px; height: 62px; }
-  .brand small { display: block; font: 500 22px/1 var(--body); opacity: .65; margin-top: 8px; }
+  .brand { display: flex; align-items: center; gap: 28px; }
+  .brand img { width: 232px; height: auto; display: block; }
+  .brand small { font: 500 24px/1 var(--body); opacity: .83; }
+  .cta .brand small { display: none; }
   .swipe { font: 700 26px/1 var(--head); color: var(--accent); }
 
   .fact { background: var(--tint); color: var(--ink); }
@@ -114,7 +115,7 @@ document.getElementById("root").innerHTML = `
     <div class="top"><span class="chip">${label}</span>${D.total > 1 ? `<span class="count">${D.index}/${D.total}</span>` : ""}</div>
     <div class="body" id="body">${body}</div>
     <div class="foot">
-      <div class="brand"><img src="${D.assets}/logo-mark.svg"><div>AMU Logistics<small>${esc(D.contacts.telegram_channel || "")}</small></div></div>
+      <div class="brand"><img alt="AMU Logistics" src="${D.assets}/amu-${["fact","cta"].includes(kind) ? "navy" : "light"}.svg"><small>${esc(D.contacts.telegram_channel || "")}</small></div>
       ${D.total > 1 && !isLast && D.swipe ? `<span class="swipe">${esc(D.swipe)} →</span>` : ""}
     </div>
   </div>`;
