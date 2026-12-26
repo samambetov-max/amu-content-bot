@@ -362,7 +362,7 @@ def test_cloud_private_generation(env, monkeypatch):
             def raise_for_status(self): pass
             def json(self):
                 return {"status":"completed","output":[{"content":[{"type":"output_text",
-                       "text":json.dumps({"posts":posts})}]}]}
+                       "text":json.dumps(dict(zip(("primary","alternative","third"),posts)))}]}]}
         return Result()
     monkeypatch.setattr(cloud.requests,"post",response)
     cloud.prepare(ctx,now)

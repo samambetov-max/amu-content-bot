@@ -37,6 +37,19 @@ def due(ctx, now):
     return count < min(3, ctx.strategy.get("posts_per_week", 3), now.weekday() // 2 + 1)
 
 
+def object_schema(**fields):
+    return {"type":"object","properties":fields,"required":list(fields),"additionalProperties":False}
+
+
+STRING = {"type":"string"}
+SLIDE = object_schema(title_ru=STRING,text_ru=STRING)
+POST = object_schema(topic=STRING,format={"type":"string","enum":["photo","carousel","reels"]},
+    caption_ru=STRING,photo_tag={"type":"string","enum":["truck","warehouse","container","pallets","crates"]},
+    hashtags={"type":"array","items":STRING},slides={"type":"array","items":SLIDE})
+OUTPUT = {"type":"json_schema","name":"amu_batch","strict":True,
+          "schema":object_schema(primary=POST,alternative=POST,third=POST)}
+
+
 def generate(ctx, now, wish):
     recent = [{"topic":p.get("topic"),"metrics":p.get("metrics",{})} for p in ctx.history["posts"][-24:]]
     instructions = writer.system_prompt(ctx.brand, ctx.strategy) + """
@@ -46,7 +59,7 @@ def generate(ctx, now, wish):
 Приведи пример или чек-лист, укажи, что прислать для расчёта. Не выдумывай кейсы, тарифы,
 нормы, новости и даты. Условные числа пометь как пример. Без актуальных источников
 не утверждай ставки и нормы, предложи читателю вопросы для проверки.
-Верни JSON {"posts":[...]} из трёх объектов. По одному carousel (5 слайдов),
+Верни JSON с тремя объектами primary, alternative, third. У каждого своя уникальная тема и заголовок. Только primary посвящён заданию владельца, у остальных две другие темы. По одному carousel (5 слайдов),
 photo (1 слайд), reels (5 коротких слайдов без звука). Учитывай желаемый формат первым.
 Каждый объект содержит topic, format, caption_ru (500–800 символов без контактов и хэштегов),
 hashtags (массив из 4 слов), photo_tag (truck, warehouse, container, pallets или crates),
@@ -57,14 +70,15 @@ slides (массив объектов с title_ru до 55 символов и te
         json={"model":os.getenv("AMU_MODEL") or "gpt-4.1-mini","store":False,
               "instructions":instructions,"input":"Верни только JSON по этим данным.\n"+json.dumps({"date":str(now.date()),"topic":wish,
               "recent":recent},ensure_ascii=False),"max_output_tokens":6000,
-              "text":{"format":{"type":"json_object"}}},timeout=150)
+              "text":{"format":OUTPUT}},timeout=150)
     r.raise_for_status()
     body = r.json()
     if body.get("status") != "completed":
         raise ValueError("incomplete draft")
     text = "".join(part["text"] for item in body["output"] for part in item.get("content",[])
                    if part.get("type") == "output_text")
-    return json.loads(text)["posts"]
+    result = json.loads(text)
+    return [result[k] for k in ("primary","alternative","third")]
 
 
 def validate(items, brand):
