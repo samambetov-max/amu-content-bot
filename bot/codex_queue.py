@@ -8,7 +8,7 @@ import os
 import random
 from datetime import datetime
 
-from . import admin, captions, instagram, learn, media_store, pipeline, storage, telegram, tick, writer
+from . import cloud, admin, captions, instagram, learn, media_store, pipeline, storage, telegram, tick, writer
 from .config import load_brand, load_secrets, tz
 
 
@@ -111,12 +111,13 @@ def review(ctx, now, raw):
             if len(intent.arg) > 1500:
                 tick.notify(ctx, "Сократите тему до 1500 символов и пришлите ещё раз.")
                 continue
-            state["topic_request"] = {"id":str(upd["update_id"]), "sealed":seal_topic(intent.arg)}
+            state["topic_request"] = cloud.topic_request(upd["update_id"],intent.arg,seal_topic)
             state.pop("awaiting_topic", None)
+            state.pop("cloud_queue", None)
             if p:
                 telegram.clear_buttons(s.tg_token, s.tg_admin_id, p["preview_msg_id"])
             state["pending"] = p = None
-            tick.notify(ctx, "Тему получил. Codex подготовит новый черновик, когда Mac будет онлайн. Публикация только после вашего одобрения.")
+            tick.notify(ctx, "Тему получил. Пришлю новый черновик на согласование. Публикация только после вашего одобрения.")
             continue
         if intent.kind == "reactions":
             ctx = tick.add_reactions(ctx, intent)
@@ -146,7 +147,7 @@ def review(ctx, now, raw):
                 p.update(status="approved", approved_at=now.isoformat())
                 tick.notify(ctx, "Одобрено. Загружаю материалы для публикации.")
         else:
-            tick.notify(ctx, "Правки напишите в Codex. В боте доступны /status, /pause и /resume.")
+            tick.notify(ctx, "Для новой темы нажмите «Своя тема» или введите /topic. В боте доступны /status, /pause и /resume.")
     request = state.get("topic_request")
     if request and (not choices or choices[0][1].get("request_id") != request["id"]):
         return ctx
@@ -163,7 +164,7 @@ def review(ctx, now, raw):
         telegram.send_post(s.tg_token, s.tg_admin_id, post["format"], pipeline.media_paths({"media": media}),
                            captions.build(post, ctx.brand, "telegram"))
         msg = telegram.send_text(s.tg_token, s.tg_admin_id,
-            "AMU Logistics · " + post["topic"] + "\nПубликация в Telegram и Instagram только после вашего одобрения. Правки напишите в Codex.",
+            "AMU Logistics · " + post["topic"] + "\nПубликация в Telegram и Instagram только после вашего одобрения. Для новой темы нажмите «Своя тема» или введите /topic.",
             markup=buttons(pid))
         state.pop("topic_request", None)
         state.update(codex_key=key,last_draft_at=now.isoformat(),pending=dict(id=pid,status="waiting",
@@ -187,7 +188,18 @@ def run():
     ctx = pipeline.Ctx(brand=brand, secrets=load_secrets(), strategy=storage.load("strategy", {}),
         history=storage.load("history", {"posts":[]}), state=storage.load("state", tick.DEFAULT_STATE),
         rng=random.Random(0))
-    ctx = review(ctx, now, os.getenv("CODEX_POST", ""))
+    legacy = os.getenv("CODEX_POST", "")
+    had_pending = bool(ctx.state.get("pending"))
+    # Retire only a completed batch. Never replay the old GitHub secret.
+    if ctx.state.get("cloud_queue") and not had_pending and ctx.state.get("codex_key"):
+        ctx.state.pop("cloud_queue")
+        ctx.state["legacy_seen"] = hashlib.sha256(legacy.encode()).hexdigest()
+    if ctx.state.get("legacy_seen") == hashlib.sha256(legacy.encode()).hexdigest():
+        legacy = ""
+    ctx = review(ctx, now, cloud.queue(ctx.state, legacy))
+    if not ctx.state.get("pending") and (not had_pending or ctx.state.get("topic_request")):
+        cloud.prepare(ctx, now)
+    ctx.state["cloud_enabled"] = cloud.enabled()
     storage.save("state", ctx.state)
     storage.save("history", ctx.history)
     if learn.metrics_due(ctx.state, now):

@@ -40,6 +40,10 @@ jobs:
 
       - name: Run
         env:
+          AMU_QUEUE_KEY: ${{ secrets.AMU_QUEUE_KEY }}
+          AMU_RESERVE: ${{ secrets.AMU_RESERVE }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AMU_MODEL: ${{ vars.AMU_MODEL }}
           CODEX_POST: ${{ secrets.CODEX_POST }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}

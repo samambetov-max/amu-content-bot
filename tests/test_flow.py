@@ -342,3 +342,54 @@ def test_private_topic(env):
     ctx = review(ctx, at(2,11),json.dumps([{**SAMPLE,"format":"carousel","request_id":"7"}]))
     assert not ctx.state.get("topic_request") and ctx.state["pending"]["status"]=="waiting"
     assert not calls["ig"] and len(tg.posts)==2
+
+
+def test_cloud_private_generation(env, monkeypatch):
+    from bot import cloud, codex_queue
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("AMU_QUEUE_KEY", Fernet.generate_key().decode())
+    monkeypatch.setenv("OPENAI_API_KEY","mock")
+    ctx = make_ctx()
+    now = at(2,9)
+    ctx.state["topic_request"] = cloud.topic_request(42, "private subject", None)
+    posts = [{**SAMPLE,"format":"photo","topic":str(i),"photo_tag":"truck",
+              "slides":[{"title_ru":"Title","text_ru":"Details"}]} for i in range(3)]
+    def response(*args, **kwargs):
+        assert "private subject" in kwargs["json"]["input"]
+        assert kwargs["json"]["store"] is False
+        class Result:
+            def raise_for_status(self): pass
+            def json(self):
+                return {"status":"completed","output":[{"content":[{"type":"output_text",
+                       "text":json.dumps({"posts":posts})}]}]}
+        return Result()
+    monkeypatch.setattr(cloud.requests,"post",response)
+    cloud.prepare(ctx,now)
+    assert "private subject" not in json.dumps(ctx.state)
+    assert "Details" not in json.dumps(ctx.state)
+    raw = cloud.queue(ctx.state,"")
+    ctx = codex_queue.review(ctx,now,raw)
+    assert ctx.state["pending"]["status"]=="waiting" and not ctx.state.get("topic_request")
+    assert not cloud.due(ctx,now+timedelta(days=2))
+    assert len(env[0].posts)==1 and not env[1]["ig"]
+
+
+def test_cloud_schedule_error_and_cooldown(env,monkeypatch):
+    from bot import cloud
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("AMU_QUEUE_KEY",Fernet.generate_key().decode())
+    monkeypatch.setenv("OPENAI_API_KEY","mock")
+    ctx=make_ctx()
+    now=at(2,9)
+    assert cloud.due(ctx,now)
+    ctx.state["last_draft_at"]=(now-timedelta(hours=35)).isoformat()
+    assert not cloud.due(ctx,now)
+    ctx.state["last_draft_at"]=None
+    calls=[]
+    def fail(*a):
+        calls.append(1)
+        raise ValueError()
+    monkeypatch.setattr(cloud,"generate",fail)
+    cloud.prepare(ctx,now)
+    cloud.prepare(ctx,now+timedelta(minutes=10))
+    assert calls==[1] and not ctx.state.get("pending") and not env[0].posts
