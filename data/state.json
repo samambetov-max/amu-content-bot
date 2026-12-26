@@ -1,5 +1,5 @@
 {
-  "tg_offset": 265328248,
+  "tg_offset": -26000,
   "paused": false,
   "pending": {
     "id": "20261226-1327-2804",
@@ -17,5 +17,6 @@
   "last_error_at": "2026-12-24T05:11:29.848491+05:00",
   "last_draft_at": "2026-12-26T13:27:09.317240+05:00",
   "codex_key": "6edaf1888bda92aec1ceaeec",
-  "cloud_enabled": true
+  "cloud_enabled": true,
+  "hook_cursor": 1
 }
