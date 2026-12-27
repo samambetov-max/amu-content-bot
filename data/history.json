@@ -732,7 +732,17 @@
       "clips": [],
       "approved_by": "admin",
       "edits": 0,
-      "metrics": {},
+      "metrics": {
+        "ig": {
+          "reach": 3,
+          "likes": 1,
+          "comments": 0,
+          "saved": 0,
+          "shares": 0,
+          "follows": 0,
+          "profile_visits": 0
+        }
+      },
       "tg_message_ids": [
         83,
         84,
