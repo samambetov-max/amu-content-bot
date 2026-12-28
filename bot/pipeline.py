@@ -38,6 +38,11 @@ def new_id(now: datetime) -> str:
 def choose_photo(ctx: Ctx, post: dict, work: Path) -> tuple[Path, str]:
     """Cover photo: a free stock photo for the topic (share set in brand.yaml) or one of the company's own photos.
     Returns the file and the key remembered in history so photos do not repeat."""
+    if post.get("preview_photo"):
+        name = post["preview_photo"]
+        fixed = render.ASSETS_DIR / "photos" / Path(name).name
+        if fixed.is_file() and fixed.suffix == ".jpg":
+            return fixed, fixed.name
     used = [p.get("photo", "") for p in ctx.history.get("posts", [])]
     query = str(post.get("photo_query", "")).strip()
     if query and ctx.rng.random() < ctx.brand.get("stock_photo_share", 0.6):

@@ -414,3 +414,98 @@ def test_webhook_replay_and_approval(env,monkeypatch):
     ctx=codex_queue.review(ctx,at(2,9),raw)
     ctx=codex_queue.review(ctx,at(2,10),raw)
     assert len(calls["ig"])==1 and not ctx.state["pending"]
+
+
+@pytest.fixture
+def multi(env, monkeypatch):
+    from bot import codex_queue, drafts
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("AMU_QUEUE_KEY",Fernet.generate_key().decode())
+    monkeypatch.setenv("OPENAI_API_KEY","mock")
+    monkeypatch.setattr("bot.cloud.generate",lambda *args: batch(10))
+    raw = json.dumps(batch(0))
+    ctx = codex_queue.review(make_ctx(),at(2,9),raw)
+    drafts.migrate(ctx.state, raw)
+    return ctx,raw,*env
+
+
+def batch(n):
+    return [{**SAMPLE,"topic":f"private {n+i}","format":"photo","photo_tag":"truck",
+             "slides":[{"title_ru":"Title","text_ru":"Text"}]} for i in range(3)]
+
+
+def press(tg, slot, action, uid):
+    p = slot["pending"]
+    event = button(uid,action,p["id"])
+    event["callback_query"]["message"]["message_id"]=p["preview_msg_id"]
+    tg.updates.append(event)
+    return event
+
+
+def test_old_waiting_review_reminder_and_schedule(multi):
+    from bot import drafts
+    ctx,raw,tg,calls=multi
+    slots=ctx.state["drafts"]
+    original=slots[0]["pending"].copy()
+    drafts.cycle(ctx,at(3,8),raw)
+    assert not slots[0]["pending"].get("reminded_at")
+    drafts.cycle(ctx,at(3,9),raw)
+    drafts.cycle(ctx,at(4,9),raw)
+    assert ctx.state.get("cloud_queue")
+    drafts.cycle(ctx,at(4,9,5),raw)
+    assert tg.texts().count("ещё ждёт")==1 and len(slots)==2
+    assert slots[0]["pending"]["preview_msg_id"]==original["preview_msg_id"]
+    assert "private " not in json.dumps(ctx.state)
+    assert not calls["ig"]
+    press(tg,slots[0],"pub",1)
+    drafts.cycle(ctx,at(4,10),raw)
+    drafts.cycle(ctx,at(4,11),raw)
+    assert len(calls["ig"])==1 and len(slots)==1
+    assert ctx.history["posts"][0]["topic"]=="private 0"
+    assert slots[0]["pending"]["status"]=="waiting"
+
+
+def test_limit_and_independent_removal(multi):
+    from bot import drafts,cloud
+    ctx,raw,tg,calls=multi
+    slots=ctx.state["drafts"]
+    for i in range(1,6):
+        drafts.show(ctx,at(2,9),json.dumps(batch(i*10)))
+    assert len(slots)==5 and len(tg.posts)==5 and not cloud.due(ctx,at(4,9))
+    stale=press(tg,slots[1],"pub",1)
+    stale["callback_query"]["message"]["message_id"]=slots[0]["pending"]["preview_msg_id"]
+    press(tg,slots[2],"new",2)
+    press(tg,slots[4],"rej",3)
+    drafts.cycle(ctx,at(2,10),raw)
+    assert len(slots)==4 and cloud.due(ctx,at(4,9))
+    assert all(slot["pending"]["status"]=="waiting" for slot in slots)
+    assert json.loads(drafts.unpack(slots[2]))[0]["topic"]=="private 21"
+    assert not calls["ig"]
+
+
+def test_two_approvals_are_serial_and_independent(multi):
+    from bot import drafts
+    ctx,raw,tg,calls=multi
+    drafts.show(ctx,at(2,9),json.dumps(batch(20)))
+    for i,item in enumerate(ctx.state["drafts"],1):
+        press(tg,item,"pub",i)
+    for hour in (10,11,12,13,14):
+        drafts.cycle(ctx,at(2,hour),raw)
+    assert len(calls["ig"])==2
+    assert [p["topic"] for p in ctx.history["posts"]]==["private 0","private 20"]
+    assert not ctx.state["drafts"]
+
+
+def test_custom_replaces_only_selected_slot(multi):
+    from bot import drafts
+    ctx,raw,tg,calls=multi
+    slots=ctx.state["drafts"]
+    drafts.show(ctx,at(2,9),json.dumps(batch(20)))
+    untouched=slots[1]["pending"].copy()
+    press(tg,slots[0],"own",1)
+    tg.updates.append({"update_id":2,"message":{"chat":{"id":42},"from":{"id":42},"text":"requested topic"}})
+    drafts.cycle(ctx,at(2,10),raw)
+    drafts.cycle(ctx,at(2,11),raw)
+    assert len(slots)==2 and slots[1]["pending"]==untouched
+    assert json.loads(drafts.unpack(slots[0]))[0]["topic"]=="private 10"
+    assert not calls["ig"]

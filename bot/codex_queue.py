@@ -1,4 +1,4 @@
-"""One private Codex draft at a time. Public state contains only review metadata."""
+"""Private Codex batches. Public state contains only review metadata."""
 import base64
 import subprocess
 from pathlib import Path
@@ -82,14 +82,14 @@ def deliver(ctx, now, p, post):
     return ctx
 
 
-def review(ctx, now, raw):
+def review(ctx, now, raw, events=None):
     s, state = ctx.secrets, ctx.state
     p = state.get("pending")
     items = json.loads(raw) if raw else []
     choices = [read_post(json.dumps(x), ctx.brand) for x in (items if isinstance(items,list) else [items])]
     selected = next((i for i,(k,_) in enumerate(choices) if k == state.get("codex_key")), None)
     swap = False
-    for upd in inbox.updates(s,state):
+    for upd in (inbox.updates(s,state) if events is None else events):
         state["tg_offset"] = max(state.get("tg_offset", 0), upd["update_id"] + 1)
         intent = admin.parse_update(upd, s.tg_admin_id, state)
         if not intent:
@@ -175,14 +175,14 @@ def review(ctx, now, raw):
         state.pop("topic_request", None)
         state.update(codex_key=key,last_draft_at=now.isoformat(),pending=dict(id=pid,status="waiting",
             created_at=now.isoformat(),publish_at=now.isoformat(),preview_msg_id=msg["message_id"],
-            post={"topic":"На согласовании"}))
+            post={"topic":"На согласовании"},preview_photo=media.get("photo")))
         return ctx
     if p["status"] != "approved" or key != state.get("codex_key"):
         return ctx
     media_store.pull()
     if not p.get("media"):
-        p["media"] = pipeline.render_media(ctx, post, p["id"])
-        media_store.cleanup(now, {p["id"]})
+        p["media"] = pipeline.render_media(ctx, {**post,"preview_photo":p.get("preview_photo")}, p["id"])
+        media_store.cleanup(now, {p["id"]} | {x["pending"]["id"] for x in ctx.state.get("drafts",[])})
         media_store.push()
         inbox.followup()
         return ctx
@@ -195,19 +195,8 @@ def run():
     ctx = pipeline.Ctx(brand=brand, secrets=load_secrets(), strategy=storage.load("strategy", {}),
         history=storage.load("history", {"posts":[]}), state=storage.load("state", tick.DEFAULT_STATE),
         rng=random.Random(0))
-    legacy = os.getenv("CODEX_POST", "")
-    had_pending = bool(ctx.state.get("pending"))
-    # Retire only a completed batch. Never replay the old GitHub secret.
-    if ctx.state.get("cloud_queue") and not had_pending and ctx.state.get("codex_key"):
-        ctx.state.pop("cloud_queue")
-        ctx.state["legacy_seen"] = hashlib.sha256(legacy.encode()).hexdigest()
-    if ctx.state.get("legacy_seen") == hashlib.sha256(legacy.encode()).hexdigest():
-        legacy = ""
-    ctx = review(ctx, now, cloud.queue(ctx.state, legacy))
-    if not ctx.state.get("pending") and (not had_pending or ctx.state.get("topic_request")):
-        cloud.prepare(ctx, now)
-        if ctx.state.get("cloud_queue") and not ctx.state.get("codex_key"):
-            inbox.followup()
+    from . import drafts
+    ctx = drafts.cycle(ctx, now, os.getenv("CODEX_POST", ""))
     ctx.state["cloud_enabled"] = cloud.enabled()
     storage.save("state", ctx.state)
     storage.save("history", ctx.history)
