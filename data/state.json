@@ -1,5 +1,5 @@
 {
-  "tg_offset": 265328252,
+  "tg_offset": 265328253,
   "paused": false,
   "pending": null,
   "awaiting_edit": null,
@@ -8,7 +8,7 @@
   "last_error_at": "2026-12-24T05:11:29.848491+05:00",
   "last_draft_at": "2026-12-28T22:24:05.949084+05:00",
   "cloud_enabled": true,
-  "hook_cursor": 4,
+  "hook_cursor": 5,
   "drafts": [
     {
       "pending": {
@@ -45,5 +45,6 @@
   "legacy_seen": "8f7a8149b96d7767eb9e2e13d4a76656d24dad69068a5c58cd229dad9b734988",
   "scheduled_at": [
     "2026-12-28T22:24:05.949084+05:00"
-  ]
+  ],
+  "awaiting_topic": "20261228-2228-c475"
 }
