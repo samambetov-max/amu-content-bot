@@ -1,5 +1,5 @@
 {
-  "tg_offset": 265328254,
+  "tg_offset": 265328256,
   "paused": false,
   "pending": null,
   "awaiting_edit": null,
@@ -8,7 +8,7 @@
   "last_error_at": "2026-12-24T05:11:29.848491+05:00",
   "last_draft_at": "2026-12-31T13:02:07.380197+05:00",
   "cloud_enabled": true,
-  "hook_cursor": 6,
+  "hook_cursor": 8,
   "drafts": [
     {
       "pending": {
@@ -61,5 +61,6 @@
   "scheduled_at": [
     "2026-12-28T22:24:05.949084+05:00",
     "2026-12-31T13:02:07.380197+05:00"
-  ]
+  ],
+  "awaiting_topic": "create"
 }
